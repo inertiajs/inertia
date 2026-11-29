@@ -1,5 +1,5 @@
 import { isEqual } from 'es-toolkit'
-import { get, set } from 'es-toolkit/compat'
+import { get, has, set } from 'es-toolkit/compat'
 import { router } from '.'
 import dialog from './dialog'
 import { eventHandler } from './eventHandler'
@@ -17,7 +17,7 @@ import { history } from './history'
 import { interceptors } from './interceptors'
 import { parsePage } from './json'
 import { page as currentPage } from './page'
-import { partialReloadRequestsProp } from './partialReload'
+import { isPathOrSubPath, partialReloadRequestsProp } from './partialReload'
 import Queue from './queue'
 import { RequestParams } from './requestParams'
 import { SessionStorage } from './sessionStorage'
@@ -458,6 +458,35 @@ export class Response {
       return
     }
 
+    // Check which props the server actually returned before merging in props from the current page.
+    const liveProps = currentPage.get().liveProps
+
+    if (liveProps) {
+      const { only, reset } = this.requestParams.all()
+      const requested = only.concat(reset)
+
+      const incoming = pageResponse.liveProps ?? {}
+      const merged = { ...liveProps, ...incoming }
+
+      for (const prop of Object.keys(liveProps)) {
+        if (Object.hasOwn(incoming, prop) || !has(pageResponse.props, prop)) {
+          continue
+        }
+
+        // A nested reload can return a parent object without refreshing the parent's listeners.
+        if (
+          requested.some((key) => key.startsWith(`${prop}.`)) &&
+          !requested.some((key) => isPathOrSubPath(prop, key))
+        ) {
+          continue
+        }
+
+        delete merged[prop]
+      }
+
+      pageResponse.liveProps = merged
+    }
+
     const propsToAppend = pageResponse.mergeProps || []
     const propsToPrepend = pageResponse.prependProps || []
     const propsToDeepMerge = pageResponse.deepMergeProps || []
@@ -543,15 +572,6 @@ export class Response {
       pageResponse.scrollProps = {
         ...(currentPage.get().scrollProps || {}),
         ...(pageResponse.scrollProps || {}),
-      }
-    }
-
-    // Preserve the existing live props, a partial response only carries the
-    // entries for the props it refreshed
-    if (currentPage.get().liveProps) {
-      pageResponse.liveProps = {
-        ...(currentPage.get().liveProps || {}),
-        ...(pageResponse.liveProps || {}),
       }
     }
 
