@@ -68,6 +68,15 @@ test.describe('url.ts', () => {
         expect(data).toEqual(formData)
       })
 
+      test('serializes Date values as ISO strings', () => {
+        const date = new Date(Date.UTC(2026, 0, 2, 3, 4, 5))
+
+        const [href, data] = mergeDataIntoQueryString('get', '/search', { from: date, range: { to: date } })
+
+        expect(href).toBe('/search?from=2026-01-02T03%3A04%3A05.000Z&range[to]=2026-01-02T03%3A04%3A05.000Z')
+        expect(data).toEqual({})
+      })
+
       test('merges new data into an existing query string', () => {
         const [href, data] = mergeDataIntoQueryString('get', '/search?lang=en', { q: 'bar' })
 
