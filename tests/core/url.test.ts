@@ -368,6 +368,29 @@ test.describe('url.ts', () => {
         expect(data).toEqual({})
       })
 
+      test('keeps percent signs that are not escape sequences in existing query string values', () => {
+        const [href, data] = mergeDataIntoQueryString('get', '/search?q=50%&note=100%%20off&tag=%E2%9C%93', {
+          page: 2,
+        })
+
+        expect(href).toBe('/search?q=50%25&note=100%25%20off&tag=%E2%9C%93&page=2')
+        expect(data).toEqual({})
+      })
+
+      test('preserves indices notation when the query string contains a lone percent sign', () => {
+        const [href, data] = mergeDataIntoQueryString('get', '/search?q=50%&items%5B0%5D=a', { page: 2 })
+
+        expect(href).toBe('/search?q=50%25&items[0]=a&page=2')
+        expect(data).toEqual({})
+      })
+
+      test('keeps escape sequences that are not valid UTF-8 in existing query string values', () => {
+        const [href, data] = mergeDataIntoQueryString('get', '/search?q=caf%E9&items%5B0%5D=a', { page: 2 })
+
+        expect(href).toBe('/search?q=caf%25E9&items[0]=a&page=2')
+        expect(data).toEqual({})
+      })
+
       test('properly encodes values containing ampersands', () => {
         const [href, data] = mergeDataIntoQueryString('get', '/search', { q: 'foo&bar' })
 
