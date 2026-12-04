@@ -97,6 +97,10 @@ class EventHandler {
       return
     }
 
+    // Drop history writes that are still queued for the page we're leaving. An entry
+    // without a page is reloaded, and those writes don't belong on it either
+    history.markTraversal()
+
     if (!history.isValidState(state)) {
       return this.onMissingHistoryItem()
     }

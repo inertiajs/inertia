@@ -15,6 +15,7 @@ class History {
   public scrollRegions = 'scrollRegions' as const
   public preserveUrl = false
   protected current: Partial<Page> = {}
+  protected traversals = 0
   // We need initialState for `restore`
   protected initialState: Partial<Page> | null = null
 
@@ -36,7 +37,7 @@ class History {
     }
   }
 
-  public pushState(page: Page, cb: (() => void) | null = null): void {
+  public pushState(page: Page, cb: ((dropped?: boolean) => void) | null = null): void {
     if (isServer) {
       return
     }
@@ -48,11 +49,16 @@ class History {
 
     this.current = page
 
+    const traversals = this.traversals
+
     queue.add(() => {
       return this.getPageData(page).then((data) => {
         // Defer history.pushState to the next event loop tick to prevent timing conflicts.
         // Ensure any previous history.replaceState completes before pushState is executed.
-        const doPush = () => this.doPushState({ page: data }, page.url).then(() => cb?.())
+        const doPush = () =>
+          this.wasTraversedSince(traversals)
+            ? Promise.resolve().then(() => cb?.(true))
+            : this.doPushState({ page: data }, page.url).then(() => cb?.())
 
         if (isChromeIOS) {
           return new Promise((resolve) => {
@@ -163,7 +169,7 @@ class History {
     return window.history.state?.documentScrollPosition || { top: 0, left: 0 }
   }
 
-  public replaceState(page: Page, cb: (() => void) | null = null): void {
+  public replaceState(page: Page, cb: ((dropped?: boolean) => void) | null = null): void {
     if (isEqual(this.current, page)) {
       cb && cb()
       return
@@ -185,11 +191,16 @@ class History {
 
     this.current = page
 
+    const traversals = this.traversals
+
     queue.add(() => {
       return this.getPageData(page).then((data) => {
         // Defer history.replaceState to the next event loop tick to prevent timing conflicts.
         // Ensure any previous history.pushState completes before replaceState is executed.
-        const doReplace = () => this.doReplaceState({ page: data }, page.url).then(() => cb?.())
+        const doReplace = () =>
+          this.wasTraversedSince(traversals)
+            ? Promise.resolve().then(() => cb?.(true))
+            : this.doReplaceState({ page: data }, page.url).then(() => cb?.())
 
         if (isChromeIOS) {
           return new Promise((resolve) => {
@@ -200,6 +211,18 @@ class History {
         return doReplace()
       })
     })
+  }
+
+  /**
+   * Back and Forward move to another entry, so a write queued before that,
+   * for example while its page was being encrypted, no longer belongs on the current entry.
+   */
+  public markTraversal(): void {
+    this.traversals++
+  }
+
+  protected wasTraversedSince(traversals: number): boolean {
+    return this.traversals !== traversals
   }
 
   protected isHistoryThrottleError(error: unknown): error is Error & { name: 'SecurityError' } {

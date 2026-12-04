@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test'
-import { clickAndWaitForResponse, requests } from './support'
+import { clickAndWaitForResponse, consoleMessages, requests } from './support'
 
 const recordNavigations = async (page: Page): Promise<string[]> => {
   const urls: string[] = []
@@ -472,4 +472,175 @@ test('it keeps the restored page when the back button is pressed after a deferre
   await expect(page).toHaveURL('/history/held-deferred/home')
   await expect(page.getByText('This is the home page.')).toBeVisible()
   await expect(page.getByText('Comments loaded')).not.toBeVisible()
+})
+
+const holdNextEncryption = (page: Page) =>
+  page.evaluate(() => {
+    const encrypt = window.crypto.subtle.encrypt.bind(window.crypto.subtle)
+
+    window.crypto.subtle.encrypt = (...args) => {
+      window.crypto.subtle.encrypt = encrypt
+
+      return new Promise((resolve) => ((window as any).releaseEncryption = resolve)).then(() => encrypt(...args))
+    }
+  })
+
+test('it does not write a page onto the entry restored by the back button while the page is being encrypted', async ({
+  page,
+}) => {
+  await page.goto('/history/prefetch/home')
+  await page.evaluate(() => window.testing.Inertia.visit('/history/prefetch/dashboard'))
+  await page.waitForURL('/history/prefetch/dashboard')
+  await expect(page.getByText('This is the dashboard page.')).toBeVisible()
+
+  consoleMessages.listen(page)
+
+  // Holding the encryption of the next history entry keeps the reload's history write queued
+  await holdNextEncryption(page)
+  await page.evaluate(() => window.testing.Inertia.reload({ onSuccess: () => console.log('reload success') }))
+  await page.waitForFunction(() => (window as any).releaseEncryption !== undefined)
+
+  await page.goBack()
+  await page.waitForURL('/history/prefetch/home')
+  await expect(page.getByText('This is the home page.')).toBeVisible()
+
+  await page.evaluate(() => (window as any).releaseEncryption())
+
+  // History writes are applied one at a time, so this reload only finishes after the released write was handled
+  await page.evaluate(() => new Promise((resolve) => window.testing.Inertia.reload({ onFinish: resolve })))
+
+  await expect(page).toHaveURL('/history/prefetch/home')
+  await expect(page.getByText('This is the home page.')).toBeVisible()
+  expect(consoleMessages.messages).not.toContain('reload success')
+})
+
+test('it does not continue an instant visit whose placeholder page the back button overtook', async ({ page }) => {
+  await page.goto('/history/prefetch/home')
+  await page.evaluate(() => window.testing.Inertia.visit('/history/prefetch/dashboard'))
+  await page.waitForURL('/history/prefetch/dashboard')
+  await expect(page.getByText('This is the dashboard page.')).toBeVisible()
+
+  // Holding the encryption keeps the placeholder page's history entry queued
+  await holdNextEncryption(page)
+  await page.evaluate(() =>
+    window.testing.Inertia.visit('/history/prefetch/settings', { component: 'History/Prefetch' }),
+  )
+  await page.waitForFunction(() => (window as any).releaseEncryption !== undefined)
+
+  requests.listen(page)
+
+  await page.goBack()
+  await page.waitForURL('/history/prefetch/home')
+  await expect(page.getByText('This is the home page.')).toBeVisible()
+
+  await page.evaluate(() => (window as any).releaseEncryption())
+  await page.evaluate(() => new Promise((resolve) => window.testing.Inertia.reload({ onFinish: resolve })))
+
+  await expect(page).toHaveURL('/history/prefetch/home')
+  await expect(page.getByText('This is the home page.')).toBeVisible()
+  expect(requests.requests.map((request) => new URL(request.url()).pathname)).not.toContain(
+    '/history/prefetch/settings',
+  )
+})
+
+test('it does not push a page that is still being encrypted when the back button is pressed', async ({ page }) => {
+  await page.goto('/history/prefetch/home')
+  await page.evaluate(() => window.testing.Inertia.visit('/history/prefetch/dashboard'))
+  await page.waitForURL('/history/prefetch/dashboard')
+  await expect(page.getByText('This is the dashboard page.')).toBeVisible()
+
+  consoleMessages.listen(page)
+
+  // Holding the encryption keeps the new page's history entry queued
+  await holdNextEncryption(page)
+  await page.evaluate(() =>
+    window.testing.Inertia.visit('/history/prefetch/settings', { onSuccess: () => console.log('visit success') }),
+  )
+  await page.waitForFunction(() => (window as any).releaseEncryption !== undefined)
+
+  await page.goBack()
+  await page.waitForURL('/history/prefetch/home')
+  await expect(page.getByText('This is the home page.')).toBeVisible()
+
+  await page.evaluate(() => (window as any).releaseEncryption())
+  await page.evaluate(() => new Promise((resolve) => window.testing.Inertia.reload({ onFinish: resolve })))
+
+  await expect(page).toHaveURL('/history/prefetch/home')
+  await expect(page.getByText('This is the home page.')).toBeVisible()
+  expect(consoleMessages.messages).not.toContain('visit success')
+
+  // The dropped page didn't get an entry, so Forward returns to the dashboard
+  await page.goForward()
+  await page.waitForURL('/history/prefetch/dashboard')
+  await expect(page.getByText('This is the dashboard page.')).toBeVisible()
+})
+
+test('it does not report a client-side visit whose page the back button overtook', async ({ page }) => {
+  await page.goto('/history/prefetch/home')
+  await page.evaluate(() => window.testing.Inertia.visit('/history/prefetch/dashboard'))
+  await page.waitForURL('/history/prefetch/dashboard')
+  await expect(page.getByText('This is the dashboard page.')).toBeVisible()
+
+  consoleMessages.listen(page)
+
+  await holdNextEncryption(page)
+  await page.evaluate(() =>
+    window.testing.Inertia.push({
+      url: '/history/prefetch/dashboard?tab=client',
+      onSuccess: () => console.log('push success'),
+      onFinish: () => console.log('push finish'),
+    }),
+  )
+  await page.waitForFunction(() => (window as any).releaseEncryption !== undefined)
+
+  await page.goBack()
+  await page.waitForURL('/history/prefetch/home')
+  await expect(page.getByText('This is the home page.')).toBeVisible()
+
+  await page.evaluate(() => (window as any).releaseEncryption())
+  await page.evaluate(() => new Promise((resolve) => window.testing.Inertia.reload({ onFinish: resolve })))
+
+  await expect(page).toHaveURL('/history/prefetch/home')
+  expect(consoleMessages.messages).not.toContain('push success')
+  expect(consoleMessages.messages).toContain('push finish')
+})
+
+test('it does not load the deferred props of a page that the back button overtook', async ({ page }) => {
+  await page.goto('/history/prefetch/home')
+  await page.evaluate(() => window.testing.Inertia.visit('/history/prefetch/dashboard'))
+  await page.waitForURL('/history/prefetch/dashboard')
+  await expect(page.getByText('This is the dashboard page.')).toBeVisible()
+
+  await holdNextEncryption(page)
+
+  // Stands in for a client-side visit to a page that has deferred props
+  await page.evaluate(() =>
+    window.testing.Inertia.push({
+      url: '/history/prefetch/dashboard?tab=extra',
+      deferredProps: { default: ['extra'] },
+    } as any),
+  )
+  await page.waitForFunction(() => (window as any).releaseEncryption !== undefined)
+
+  await page.goBack()
+  await page.waitForURL('/history/prefetch/home')
+  await expect(page.getByText('This is the home page.')).toBeVisible()
+
+  requests.listen(page)
+
+  await page.evaluate(() => (window as any).releaseEncryption())
+
+  // The next page that is set has the dropped page's URL, and must not load the deferred props that page asked for
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        window.testing.Inertia.visit('/history/prefetch/dashboard?tab=extra', { onFinish: resolve }),
+      ),
+  )
+  await expect(page.getByText('This is the dashboard page.')).toBeVisible()
+
+  // A deferred props request starts once the page is shown, so this reload only finishes after it was sent
+  await page.evaluate(() => new Promise((resolve) => window.testing.Inertia.reload({ onFinish: resolve })))
+
+  expect(requests.requests.map((request) => request.headers()['x-inertia-partial-data'])).not.toContain('extra')
 })
