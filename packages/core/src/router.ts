@@ -634,7 +634,12 @@ export class Router {
         clientSide: true,
         visitId,
       })
-      .then(() => {
+      .then((applied) => {
+        // Back or Forward dropped the page before it was written to history, so it was never shown
+        if (applied === false) {
+          return
+        }
+
         fireClientVisitEvent(currentPage.get(), { replace, visitId })
 
         const currentFlash = currentPage.get().flash

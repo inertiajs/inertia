@@ -97,12 +97,13 @@ class EventHandler {
       return
     }
 
+    // Drop history writes that are still queued for the page we're leaving. An entry
+    // without a page is reloaded, and those writes don't belong on it either
+    history.markTraversal()
+
     if (!history.isValidState(state)) {
       return this.onMissingHistoryItem()
     }
-
-    // Drop history writes that are still queued for the page we're leaving
-    history.markTraversal()
 
     // Cancel ongoing requests except prefetch requests before decrypting,
     // so a response that arrives in the meantime can't replace the restored page

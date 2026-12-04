@@ -137,6 +137,11 @@ class CurrentPage {
       ).then((dropped) => {
         // Back or Forward restored another entry before this page was written to history, so that entry stays
         if (dropped) {
+          // The dropped page's deferred props shouldn't outlive it either
+          if (this.pendingDeferredProps === pendingDeferredProps) {
+            this.pendingDeferredProps = previousPendingDeferredProps
+          }
+
           return false
         }
 
