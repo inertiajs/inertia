@@ -267,9 +267,10 @@ class CurrentPage {
     this.page = { ...this.page, props }
 
     const componentId = this.componentId
+    const name = this.page.component
 
-    return this.resolve(this.page.component, this.page).then((component) => {
-      if (componentId !== this.componentId) {
+    return this.resolve(name, this.page).then((component) => {
+      if (componentId !== this.componentId || name !== this.page.component) {
         return
       }
 

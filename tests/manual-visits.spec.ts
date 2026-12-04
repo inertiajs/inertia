@@ -357,15 +357,17 @@ test.describe('Auto-cancellation', () => {
     await page.evaluate(() => window.releaseHeldComponent!())
     await expect(page.getByText('This is the held page.')).toBeVisible()
 
-    await page.route('**/visits/interrupted-visit/like', () => {})
+    let releasePost!: () => void
+    const postHeld = new Promise<void>((resolve) => (releasePost = resolve))
+
+    await page.route('**/visits/interrupted-visit', async (route) => {
+      await postHeld
+      await route.continue()
+    })
 
     await page.evaluate(() => {
       window.releaseHeldComponent = undefined
-      window.testing.Inertia.post(
-        '/visits/interrupted-visit/like',
-        {},
-        { async: true, optimistic: () => ({ liked: true }) },
-      )
+      window.testing.Inertia.post('/visits/interrupted-visit', {}, { async: true, optimistic: () => ({ liked: true }) })
     })
     await page.waitForFunction(() => window.releaseHeldComponent !== undefined)
 
@@ -376,6 +378,9 @@ test.describe('Auto-cancellation', () => {
 
     await expect(page.getByText('Signed in as John')).toBeVisible()
     await expect(page.getByText('This is the held page.')).not.toBeVisible()
+    await expect(page).toHaveURL('/visits/interrupted-visit')
+
+    releasePost()
   })
 })
 
