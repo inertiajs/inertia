@@ -101,6 +101,9 @@ class EventHandler {
       return this.onMissingHistoryItem()
     }
 
+    // Drop history writes that are still queued for the page we're leaving
+    history.markTraversal()
+
     // Cancel ongoing requests except prefetch requests before decrypting,
     // so a response that arrives in the meantime can't replace the restored page
     router.cancelAll({ prefetch: false })
