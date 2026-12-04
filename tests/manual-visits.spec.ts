@@ -348,6 +348,35 @@ test.describe('Auto-cancellation', () => {
     await expect(page.getByText('This is the held page.')).toBeVisible()
     expect(deferredRequests()).toHaveLength(1)
   })
+
+  test('it keeps the restored page when the back button is pressed during an optimistic update', async ({ page }) => {
+    await page.goto('/visits/interrupted-visit')
+
+    await page.getByRole('link', { name: 'Open the held page' }).click()
+    await page.waitForFunction(() => window.releaseHeldComponent !== undefined)
+    await page.evaluate(() => window.releaseHeldComponent!())
+    await expect(page.getByText('This is the held page.')).toBeVisible()
+
+    await page.route('**/visits/interrupted-visit/like', () => {})
+
+    await page.evaluate(() => {
+      window.releaseHeldComponent = undefined
+      window.testing.Inertia.post(
+        '/visits/interrupted-visit/like',
+        {},
+        { async: true, optimistic: () => ({ liked: true }) },
+      )
+    })
+    await page.waitForFunction(() => window.releaseHeldComponent !== undefined)
+
+    await page.goBack()
+    await expect(page.getByText('Signed in as John')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Release held component' }).click()
+
+    await expect(page.getByText('Signed in as John')).toBeVisible()
+    await expect(page.getByText('This is the held page.')).not.toBeVisible()
+  })
 })
 
 test.describe('Method', () => {

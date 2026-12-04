@@ -266,7 +266,13 @@ class CurrentPage {
   public setPropsQuietly(props: Page['props']): Promise<unknown> {
     this.page = { ...this.page, props }
 
+    const componentId = this.componentId
+
     return this.resolve(this.page.component, this.page).then((component) => {
+      if (componentId !== this.componentId) {
+        return
+      }
+
       return this.swap({ component, page: this.page, preserveState: true, viewTransition: false })
     })
   }
