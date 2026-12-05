@@ -289,6 +289,33 @@ test.describe('Automatic page loading', () => {
     await expect(page.getByText('User 25')).not.toBeVisible()
   })
 
+  test('it requests the next page again after a failed request when the user scrolls', async ({ page }) => {
+    let failed = false
+
+    await page.route('**/infinite-scroll/**', async (route) => {
+      if (!failed && route.request().headers()['x-inertia-partial-data']) {
+        failed = true
+        return route.abort('internetdisconnected')
+      }
+
+      await route.continue()
+    })
+
+    requests.listen(page)
+    await page.goto('/infinite-scroll/short-content') // 5 items per page, so the end trigger stays in view
+
+    await expect(page.getByText('User 5')).toBeVisible()
+    await expect.poll(() => infiniteScrollRequests().length).toBe(1)
+    await expect(page.getByText('User 6')).toBeHidden()
+
+    await expect(async () => {
+      await page.mouse.wheel(0, 100)
+      await expect(page.getByText('User 6')).toBeVisible({ timeout: 1000 })
+    }).toPass({ timeout: 3000 })
+
+    await expect(page.getByText('User 10')).toBeVisible()
+  })
+
   test('it does not load all pages in reverse mode when content is shorter than the scroll container', async ({
     page,
   }) => {
