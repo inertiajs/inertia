@@ -37,6 +37,7 @@ declare global {
       swap(): void
     }
     releaseHeldResponse?: () => void
+    holdNextComponent?: boolean
     releaseHeldComponent?: () => void
   }
 
