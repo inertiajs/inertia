@@ -100,6 +100,7 @@ class CurrentPage {
     this.componentId = {}
 
     const componentId = this.componentId
+    const rememberedStateBeforeResolve = this.page.rememberedState
 
     if (page.clearHistory) {
       history.clear()
@@ -118,6 +119,10 @@ class CurrentPage {
       }
 
       onCommit()
+
+      if (preserveState && this.isTheSame(page)) {
+        page.rememberedState = this.withStateRememberedSince(page.rememberedState, rememberedStateBeforeResolve)
+      }
 
       page.rememberedState ??= {}
 
@@ -280,6 +285,25 @@ class CurrentPage {
     if (!this.page.url.includes(hash)) {
       this.page.url += hash
     }
+  }
+
+  /**
+   * A page that preserves state carries the remembered state from before its
+   * component resolved, so add the keys that were remembered in the meantime.
+   */
+  protected withStateRememberedSince(
+    rememberedState: Page['rememberedState'],
+    previous: Page['rememberedState'],
+  ): Page['rememberedState'] {
+    const current = this.page.rememberedState
+
+    if (!current || current === previous) {
+      return rememberedState
+    }
+
+    const changed = Object.entries(current).filter(([key, value]) => previous?.[key] !== value)
+
+    return { ...rememberedState, ...Object.fromEntries(changed) }
   }
 
   public remember(data: Page['rememberedState']): void {
