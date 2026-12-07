@@ -125,27 +125,19 @@ function link(
     },
   }
 
-  function update({
-    cacheFor = 0,
-    prefetch = false,
-    cacheTags: cacheTagValues = [],
-    viewTransition = false,
-    component: componentProp,
-    instant = false,
-    pageProps: pagePropsProp = null,
-    ...params
-  }: ActionParameters) {
-    currentParams = {
-      cacheFor,
-      prefetch,
-      cacheTags: cacheTagValues,
-      viewTransition,
-      component: componentProp,
-      instant,
-      pageProps: pagePropsProp,
-      ...params,
-    }
+  function update(actionParams: ActionParameters) {
+    currentParams = actionParams
 
+    const {
+      cacheFor = 0,
+      prefetch = false,
+      cacheTags: cacheTagValues = [],
+      viewTransition = false,
+      component: componentProp,
+      instant = false,
+      pageProps: pagePropsProp = null,
+      ...params
+    } = actionParams
     prefetchModes = (() => {
       if (prefetch === true) {
         return ['hover']

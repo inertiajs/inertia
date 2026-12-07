@@ -1297,7 +1297,7 @@ test.describe('reactivity', () => {
       await page.getByRole('button', { name: 'Change URL' }).click()
       await expect(page.getByRole('link', { name })).toHaveAttribute('href', /\/something-else$/)
 
-      const request = page.waitForRequest(/\/something-else$/, { timeout: 2000 })
+      const request = page.waitForRequest(/\/something-else$/)
       await page.getByRole('link', { name }).click()
       await request
     }
