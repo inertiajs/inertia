@@ -63,7 +63,11 @@ createInertiaApp({
     return pages[`./Pages/${name}.tsx`]
   },
   setup({ el, App, props }) {
-    const appElement = <App {...props} />
+    const appElement = params.has('withChildrenRenderPage') ? (
+      <App {...props}>{({ renderPage }) => <div id="app-children">{renderPage()}</div>}</App>
+    ) : (
+      <App {...props} />
+    )
 
     if (el.hasAttribute('data-server-rendered')) {
       hydrateRoot(el, appElement)
