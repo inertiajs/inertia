@@ -193,7 +193,13 @@ export default async function createInertiaApp<SharedProps extends PageProps = P
     }
   }
 
-  const initialPage = page || getInitialPageFromDOM<Page<SharedProps>>(id)!
+  const initialPage = page || getInitialPageFromDOM<Page<SharedProps>>(id)
+
+  if (initialPage === null) {
+    throw new Error(
+      `Inertia could not find initial page data for root ID "${id}". Check that the server rendered an Inertia response and that the client and server root IDs match.`,
+    )
+  }
 
   let head: string[] = []
 
