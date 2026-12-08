@@ -1,5 +1,6 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { Readable } from 'node:stream'
 import { normalizePath } from 'vite'
 import { describe, expect, it, vi } from 'vitest'
 import inertia from '../src'
@@ -252,5 +253,138 @@ export default createInertiaApp({ pages: './NonExistentDir' })`
     await new Promise((resolve) => setTimeout(resolve, 50))
 
     expect(warmupRequest).not.toHaveBeenCalled()
+  })
+
+  function setupSSRWarmup(onLoad?: (id: string) => Promise<Record<string, unknown>> | Record<string, unknown>) {
+    const appFile = join(tmpDir, 'app.ts')
+    const appCode = `import { createInertiaApp } from '@inertiajs/vue3'\nexport default createInertiaApp()\n`
+    writeFileSync(appFile, appCode)
+
+    let onListening: (() => void) | undefined
+    let middleware: ((req: any, res: any, next: () => void) => Promise<void>) | undefined
+    let transformed = false
+
+    const ssrLoadModule = vi.fn(async (id: string) => {
+      if (id === appFile && !transformed) {
+        transformed = true
+        plugin.transform!(appCode, appFile, { ssr: true })
+      }
+      return (await onLoad?.(id)) ?? {}
+    })
+
+    const plugin = inertia({ ssr: appFile })
+    plugin.configResolved!({ root: tmpDir, logger: { info: vi.fn(), warn: vi.fn() } } as any)
+    plugin.configureServer!({
+      warmupRequest: vi.fn(),
+      ssrLoadModule,
+      ssrFixStacktrace: vi.fn(),
+      environments: { ssr: { moduleGraph: { getModuleById: vi.fn() } } },
+      resolvedUrls: { local: ['http://localhost:5173/'], network: [] },
+      middlewares: {
+        use: vi.fn((_path: string, handler: typeof middleware) => {
+          middleware = handler
+        }),
+      },
+      config: { logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() }, base: '/', root: tmpDir, server: {} },
+      httpServer: {
+        on: vi.fn(),
+        once: vi.fn((event: string, cb: () => void) => {
+          if (event === 'listening') {
+            onListening = cb
+          }
+        }),
+      },
+    } as any)
+
+    return { appFile, ssrLoadModule, start: () => onListening!(), getMiddleware: () => middleware! }
+  }
+
+  it('warms up page files in SSR after entry finishes warming up', async () => {
+    setup()
+
+    try {
+      const { appFile, ssrLoadModule, start } = setupSSRWarmup()
+
+      start()
+
+      await vi.waitFor(() => {
+        expect(ssrLoadModule).toHaveBeenCalledTimes(4)
+      })
+
+      expect(ssrLoadModule.mock.calls[0][0]).toBe(appFile)
+
+      const warmedSSRFiles = ssrLoadModule.mock.calls
+        .slice(1)
+        .map((call: any) => call[0])
+        .sort()
+
+      expect(warmedSSRFiles).toEqual([
+        normalizePath(join(pagesDir, 'About.vue')),
+        normalizePath(join(pagesDir, 'Auth', 'Login.vue')),
+        normalizePath(join(pagesDir, 'Home.vue')),
+      ])
+    } finally {
+      cleanup()
+    }
+  })
+
+  it('pauses SSR page warmup while an SSR request is in flight', async () => {
+    setup()
+
+    try {
+      let resolveFirstPage!: () => void
+      const firstPageLoaded = new Promise<void>((resolve) => {
+        resolveFirstPage = resolve
+      })
+      let resolveRender!: (value: { head: string[]; body: string }) => void
+      const renderPending = new Promise<{ head: string[]; body: string }>((resolve) => {
+        resolveRender = resolve
+      })
+      const render = vi.fn(() => renderPending)
+
+      let pageWarmups = 0
+      const { appFile, start, getMiddleware } = setupSSRWarmup(async (id) => {
+        if (id === appFile) {
+          return { default: render }
+        }
+
+        pageWarmups++
+        if (pageWarmups === 1) {
+          await firstPageLoaded
+        }
+        return {}
+      })
+
+      start()
+
+      await vi.waitFor(() => {
+        expect(pageWarmups).toBe(1)
+      })
+
+      const req = Object.assign(
+        Readable.from([Buffer.from(JSON.stringify({ component: 'Home', props: {} }))], { objectMode: false }),
+        { method: 'POST' },
+      )
+      const res = { setHeader: vi.fn(), statusCode: 200, end: vi.fn() }
+      const requestDone = getMiddleware()(req, res, vi.fn())
+
+      await vi.waitFor(() => {
+        expect(render).toHaveBeenCalledTimes(1)
+      })
+
+      resolveFirstPage()
+      await new Promise((resolve) => setTimeout(resolve, 20))
+
+      expect(pageWarmups).toBe(1)
+
+      resolveRender({ head: [], body: '<div>Home</div>' })
+      await requestDone
+
+      await vi.waitFor(() => {
+        expect(pageWarmups).toBe(3)
+      })
+    } finally {
+      cleanup()
+    }
   })
 })
