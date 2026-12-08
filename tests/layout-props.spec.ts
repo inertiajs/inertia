@@ -190,4 +190,16 @@ test.describe('layout props', () => {
 
     await expect(page.locator('.content-layout')).toHaveAttribute('data-padding', 'xl')
   })
+
+  test('it passes layout props to a page that the children callback renders with renderPage', async ({ page }) => {
+    test.skip(process.env.PACKAGE !== 'react', 'React-only test')
+
+    await page.goto('/layout-props/basic?withChildrenRenderPage')
+
+    await expect(page.locator('#app-children .app-title')).toHaveText('Basic Layout Props')
+
+    await page.getByRole('button', { name: 'Update Title' }).click()
+
+    await expect(page.locator('.app-title')).toHaveText('Updated Title')
+  })
 })
