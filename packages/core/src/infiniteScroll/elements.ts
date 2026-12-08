@@ -34,6 +34,7 @@ export const useInfiniteScrollElementManager = (options: {
   let endElementObserver: IntersectionObserver
   let itemsMutationObserver: MutationObserver
   let triggersEnabled = false
+  let flushed = false
 
   const setupObservers = () => {
     // Watch for manually added DOM elements (not from server responses)
@@ -110,6 +111,7 @@ export const useInfiniteScrollElementManager = (options: {
   }
 
   const flushAll = () => {
+    flushed = true
     disableTriggers()
     intersectionObservers.flushAll()
     itemsMutationObserver?.disconnect()
@@ -146,6 +148,11 @@ export const useInfiniteScrollElementManager = (options: {
   let hasRestoredElements = false
 
   const processServerLoadedElements = (loadedPage: string | number | null) => {
+    // The component may unmount between a completed request and this deferred call
+    if (flushed) {
+      return
+    }
+
     // On first run, try to restore the elements tags from browser history
     if (!hasRestoredElements) {
       hasRestoredElements = true

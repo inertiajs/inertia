@@ -2646,3 +2646,20 @@ test('it does not crash or remember stale elements when InfiniteScroll unmounts 
     await page.evaluate(() => window.testing.Inertia.restore('inertia:infinite-scroll-elements:users')),
   ).toBeUndefined()
 })
+
+test('it does not crash when InfiniteScroll unmounts right after a page load completes', async ({ page }) => {
+  consoleMessages.listen(page)
+
+  await page.goto('/infinite-scroll/unmount-after-load')
+  await expect(page.getByText('User 1', { exact: true })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Load Next and Unmount' }).click()
+  await expect(page.locator('#status')).toHaveText('Mounted: false')
+
+  await page.waitForTimeout(100)
+
+  expect(consoleMessages.errors).toEqual([])
+  expect(
+    await page.evaluate(() => window.testing.Inertia.restore('inertia:infinite-scroll-elements:users')?.['2']),
+  ).toBeUndefined()
+})
