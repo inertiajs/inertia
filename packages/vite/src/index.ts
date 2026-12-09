@@ -98,6 +98,41 @@ async function warmupPageFiles(server: ViteDevServer, sourceFile: string, pageGl
   files.forEach((file) => server.warmupRequest(file))
 }
 
+/**
+ * Warm up page component files in the SSR module graph sequentially in the
+ * background so first SSR hits don't stall compiling lazy-loaded pages.
+ *
+ * Pauses between files while a real SSR request is in flight to avoid CPU
+ * contention during cold navigation.
+ */
+async function warmupSSRPageFiles(
+  server: ViteDevServer,
+  sources: Map<string, string[]>,
+  waitUntilIdle: () => Promise<void>,
+  isClosed: () => boolean,
+): Promise<void> {
+  const files = new Set<string>()
+
+  for (const [sourceFile, pageGlobs] of sources) {
+    if (isClosed()) {
+      return
+    }
+
+    const matched = await glob(pageGlobs, { cwd: dirname(sourceFile), absolute: true })
+    matched.forEach((file) => files.add(file))
+  }
+
+  for (const file of files) {
+    await waitUntilIdle()
+
+    if (isClosed()) {
+      return
+    }
+
+    await server.ssrLoadModule(file).catch(() => {})
+  }
+}
+
 export default function inertia(options: InertiaPluginOptions = {}): Plugin {
   const ssrDisabled = options.ssr === false
   const ssr = typeof options.ssr === 'string' ? { entry: options.ssr } : options.ssr || {}
@@ -105,6 +140,7 @@ export default function inertia(options: InertiaPluginOptions = {}): Plugin {
 
   let entry: string | null = null
   let devServer: ViteDevServer | null = null
+  const ssrPageSources = new Map<string, string[]>()
 
   return {
     name: '@inertiajs/vite',
@@ -167,6 +203,10 @@ export default function inertia(options: InertiaPluginOptions = {}): Plugin {
 
       if (pageTransform) {
         if (devServer && pageTransform.pageGlobs.length > 0) {
+          if (options?.ssr) {
+            ssrPageSources.set(id, pageTransform.pageGlobs)
+          }
+
           warmupPageFiles(devServer, id, pageTransform.pageGlobs).catch(() => {})
         }
 
@@ -193,6 +233,17 @@ export default function inertia(options: InertiaPluginOptions = {}): Plugin {
       }
 
       let warmingUp = false
+      let closed = false
+      let inFlightRequests = 0
+      const idleResolvers: Array<() => void> = []
+
+      const waitUntilIdle = () =>
+        inFlightRequests === 0 ? Promise.resolve() : new Promise<void>((resolve) => idleResolvers.push(resolve))
+
+      server.httpServer?.once('close', () => {
+        closed = true
+        idleResolvers.splice(0).forEach((resolve) => resolve())
+      })
 
       server.middlewares.use(SSR_ENDPOINT, async (req, res, next) => {
         if (req.method !== 'POST') {
@@ -206,7 +257,17 @@ export default function inertia(options: InertiaPluginOptions = {}): Plugin {
           return
         }
 
-        await handleSSRRequest(server, entry!, req, res, ssr.formatErrors ?? true)
+        inFlightRequests++
+
+        try {
+          await handleSSRRequest(server, entry!, req, res, ssr.formatErrors ?? true)
+        } finally {
+          inFlightRequests--
+
+          if (inFlightRequests === 0) {
+            idleResolvers.splice(0).forEach((resolve) => resolve())
+          }
+        }
       })
 
       server.config.logger.info(`Inertia SSR dev endpoint: ${SSR_ENDPOINT}`)
@@ -217,7 +278,13 @@ export default function inertia(options: InertiaPluginOptions = {}): Plugin {
 
         server
           .ssrLoadModule(entry!)
-          .then(() => server.config.logger.info('Inertia SSR module graph warmed up'))
+          .then(() => {
+            server.config.logger.info('Inertia SSR module graph warmed up')
+
+            if (ssrPageSources.size > 0) {
+              warmupSSRPageFiles(server, ssrPageSources, waitUntilIdle, () => closed).catch(() => {})
+            }
+          })
           .catch((error) =>
             server.config.logger.warn(`Failed to warm up Inertia SSR module graph: ${error?.message ?? error}`),
           )
