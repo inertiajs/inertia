@@ -1289,6 +1289,20 @@ test.describe('reactivity', () => {
     await expect(link).toHaveAttribute('href', /\/something-else$/)
   })
 
+  test('will visit the updated href after the prop is updated', async ({ page }) => {
+    test.skip(process.env.PACKAGE !== 'svelte', 'Only the Svelte adapter has the use:inertia action')
+
+    for (const name of ['The Link', 'Action with href attribute', 'Action with href param']) {
+      await page.goto('/links/prop-update')
+      await page.getByRole('button', { name: 'Change URL' }).click()
+      await expect(page.getByRole('link', { name })).toHaveAttribute('href', /\/something-else$/)
+
+      const request = page.waitForRequest(/\/something-else$/)
+      await page.getByRole('link', { name }).click()
+      await request
+    }
+  })
+
   test('will update the method, href, data, and headers when props are updated', async ({ page }) => {
     await page.goto('/links/reactivity')
 

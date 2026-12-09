@@ -65,10 +65,13 @@ function link(
   let data
   let baseParams: VisitOptions
   let visitParams: VisitOptions
+  let currentParams: ActionParameters
+  let appliedHref: string | undefined
 
   const handleClick = (event: MouseEvent) => {
     if (shouldIntercept(event)) {
       event.preventDefault()
+      syncHref()
       router.visit(href, visitParams)
     }
   }
@@ -103,12 +106,14 @@ function link(
     mouseup: (event: MouseEvent) => {
       if (shouldIntercept(event)) {
         event.preventDefault()
+        syncHref()
         router.visit(href, visitParams)
       }
     },
     keyup: (event: KeyboardEvent) => {
       if (shouldNavigate(event)) {
         event.preventDefault()
+        syncHref()
         router.visit(href, visitParams)
       }
     },
@@ -120,16 +125,19 @@ function link(
     },
   }
 
-  function update({
-    cacheFor = 0,
-    prefetch = false,
-    cacheTags: cacheTagValues = [],
-    viewTransition = false,
-    component: componentProp,
-    instant = false,
-    pageProps: pagePropsProp = null,
-    ...params
-  }: ActionParameters) {
+  function update(actionParams: ActionParameters) {
+    currentParams = actionParams
+
+    const {
+      cacheFor = 0,
+      prefetch = false,
+      cacheTags: cacheTagValues = [],
+      viewTransition = false,
+      component: componentProp,
+      instant = false,
+      pageProps: pagePropsProp = null,
+      ...params
+    } = actionParams
     prefetchModes = (() => {
       if (prefetch === true) {
         return ['hover']
@@ -177,6 +185,7 @@ function link(
 
     if (node.tagName === 'A') {
       node.href = href
+      appliedHref = node.href
     }
 
     baseParams = {
@@ -230,13 +239,21 @@ function link(
   function hrefAndData(method: Method, params: ActionParameters) {
     return mergeDataIntoQueryString(
       method,
-      isUrlMethodPair(params.href) ? params.href.url : node.href || params.href || '',
+      isUrlMethodPair(params.href) ? params.href.url : params.href || node.href || '',
       params.data || {},
       params.queryStringArrayFormat || 'brackets',
     )
   }
 
+  function syncHref() {
+    if (node.tagName === 'A' && node.href !== appliedHref) {
+      update(currentParams)
+    }
+  }
+
   function prefetch() {
+    syncHref()
+
     router.prefetch(
       href,
       {
