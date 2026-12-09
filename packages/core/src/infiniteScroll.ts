@@ -52,7 +52,35 @@ export default function useInfiniteScroll(options: UseInfiniteScrollOptions): Us
       }
     },
     onReset: options.onDataReset,
+    // A trigger that stayed in view isn't reported again, so we re-check it once the user scrolls
+    onFailedRequest: () => retryOnNextScroll(),
   })
+
+  let cancelRetry: VoidFunction | null = null
+
+  // Wheel and touch count as scrolling too, since a list that already reached its end can't scroll
+  // any further. We wait a second so a single gesture doesn't fire a burst of failing requests.
+  const retryOnNextScroll = () => {
+    cancelRetry?.()
+
+    const target = options.getScrollableParent() || window
+    const events = ['scroll', 'wheel', 'touchmove']
+    const failedAt = Date.now()
+
+    const retry = () => {
+      if (Date.now() - failedAt >= 1000) {
+        cancelRetry?.()
+        elementManager.refreshTriggers()
+      }
+    }
+
+    events.forEach((event) => target.addEventListener(event, retry, { passive: true }))
+
+    cancelRetry = () => {
+      events.forEach((event) => target.removeEventListener(event, retry))
+      cancelRetry = null
+    }
+  }
 
   const addScrollPreservationCallbacks = (reloadOptions: ReloadOptions): ReloadOptions => {
     const { captureScrollPosition, restoreScrollPosition } = scrollPreservation.createCallbacks()
@@ -102,6 +130,7 @@ export default function useInfiniteScroll(options: UseInfiniteScrollOptions): Us
     elementManager,
     flush: () => {
       removeEventListener()
+      cancelRetry?.()
       dataManager.flush()
       elementManager.flushAll()
       queryStringManager.cancel()

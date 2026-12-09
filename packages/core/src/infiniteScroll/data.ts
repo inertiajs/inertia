@@ -33,6 +33,7 @@ export const useInfiniteScrollData = (options: {
     details: InfiniteScrollOnCompleteDetails,
   ) => void
   onReset?: () => void
+  onFailedRequest?: () => void
 }): UseInfiniteScrollDataManager => {
   const getScrollPropFromCurrentPage = (): ScrollProp => {
     const scrollProp = currentPage.get().scrollProps?.[options.getPropName()]
@@ -141,6 +142,7 @@ export const useInfiniteScrollData = (options: {
     }
 
     state.loading = true
+    let succeeded = false
 
     router.reload({
       preserveErrors: true,
@@ -169,6 +171,7 @@ export const useInfiniteScrollData = (options: {
           return
         }
 
+        succeeded = true
         syncStateOnSuccess(side)
         reloadOptions.onSuccess?.(page)
       },
@@ -183,6 +186,10 @@ export const useInfiniteScrollData = (options: {
           side === 'next'
             ? options.onCompleteNextRequest(page, { page, completed })
             : options.onCompletePreviousRequest(page, { page, completed })
+
+          if (!succeeded) {
+            options.onFailedRequest?.()
+          }
         }
 
         reloadOptions.onFinish?.(visit)
