@@ -2553,6 +2553,9 @@ app.get('/infinite-scroll/unmount-race', (req, res) => renderInfiniteScroll(req,
 app.get('/infinite-scroll/unmount-after-mutation', (req, res) =>
   renderInfiniteScroll(req, res, 'InfiniteScroll/UnmountAfterMutation'),
 )
+app.get('/infinite-scroll/unmount-after-load', (req, res) =>
+  renderInfiniteScroll(req, res, 'InfiniteScroll/UnmountAfterLoad'),
+)
 app.get('/infinite-scroll/trigger-both', (req, res) => renderInfiniteScroll(req, res, 'InfiniteScroll/TriggerBoth'))
 app.get('/infinite-scroll/trigger-end-buffer', (req, res) =>
   renderInfiniteScroll(req, res, 'InfiniteScroll/TriggerEndBuffer'),
