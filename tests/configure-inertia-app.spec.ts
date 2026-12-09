@@ -31,6 +31,19 @@ test.describe('createInertiaApp', () => {
     await expect(page.locator('#items')).toContainText('Items: a, b, c')
   })
 
+  test('it reports the root ID when initial page data is missing', async ({ page }) => {
+    await page.route('**/unified', async (route) => {
+      const response = await route.fetch()
+      const body = (await response.text()).replace('data-page="app"', 'data-page="other"')
+      await route.fulfill({ response, body })
+    })
+
+    const error = page.waitForEvent('pageerror')
+    await page.goto('/unified')
+
+    expect((await error).message).toContain('Inertia could not find initial page data for root ID "app"')
+  })
+
   test('it navigates between pages', async ({ page }) => {
     await page.goto('/unified/props')
 
