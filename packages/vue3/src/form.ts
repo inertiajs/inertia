@@ -256,7 +256,8 @@ const Form = defineComponent({
       }
     })
 
-    const getFormData = (submitter?: FormSubmitter): FormData => new FormData(formElement.value, submitter)
+    const getFormData = (submitter?: FormSubmitter): FormData =>
+      formElement.value ? new FormData(formElement.value, submitter) : new FormData()
 
     // Convert the FormData to an object because we can't compare two FormData
     // instances directly (which is needed for isDirty), mergeDataIntoQueryString()
