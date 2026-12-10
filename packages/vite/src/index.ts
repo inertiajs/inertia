@@ -17,9 +17,10 @@
  */
 
 import { existsSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { dirname, posix, resolve } from 'node:path'
 import remapping from '@jridgewell/remapping'
 import { glob } from 'tinyglobby'
+import { normalizePath } from 'vite'
 import type { Plugin, ViteDevServer } from 'vite'
 import { defaultFrameworks } from './frameworks/index'
 import { transformPageResolution } from './pagesTransform'
@@ -95,7 +96,19 @@ function toFrameworkRecord(input?: FrameworkConfig | FrameworkConfig[]): Record<
 async function warmupPageFiles(server: ViteDevServer, sourceFile: string, pageGlobs: string[]): Promise<void> {
   const files = await glob(pageGlobs, { cwd: dirname(sourceFile), absolute: true })
 
-  files.forEach((file) => server.warmupRequest(file))
+  files.forEach((file) => server.warmupRequest(fileToModuleUrl(file, server.config.root)))
+}
+
+/**
+ * Convert an absolute file path to the URL the browser imports it by, the same way Vite's own
+ * `server.warmup` option does: root-relative inside the root, `/@fs/` outside it. Warming up by
+ * file path would register the module under that path, and HMR updates would then use it too.
+ */
+function fileToModuleUrl(file: string, root: string): string {
+  const path = normalizePath(file)
+  const rootWithSlash = normalizePath(root).replace(/\/?$/, '/')
+
+  return path.startsWith(rootWithSlash) ? '/' + path.slice(rootWithSlash.length) : posix.join('/@fs/', path)
 }
 
 export default function inertia(options: InertiaPluginOptions = {}): Plugin {
