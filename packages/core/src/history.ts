@@ -11,12 +11,22 @@ const queue = new Queue<Promise<void>>()
 const isChromeIOS = !isServer && /CriOS/.test(window.navigator.userAgent)
 
 class History {
+  protected entry = new AbortController()
   public rememberedState = 'rememberedState' as const
   public scrollRegions = 'scrollRegions' as const
   public preserveUrl = false
   protected current: Partial<Page> = {}
   // We need initialState for `restore`
   protected initialState: Partial<Page> | null = null
+
+  public get entrySignal(): AbortSignal {
+    return this.entry.signal
+  }
+
+  public onPopstate(): void {
+    this.entry.abort()
+    this.entry = new AbortController()
+  }
 
   public remember(data: unknown, key: string): void {
     this.replaceState({
@@ -163,7 +173,7 @@ class History {
     return window.history.state?.documentScrollPosition || { top: 0, left: 0 }
   }
 
-  public replaceState(page: Page, cb: (() => void) | null = null): void {
+  public replaceState(page: Page, cb: (() => void) | null = null, scrollSignal?: AbortSignal): void {
     if (isEqual(this.current, page)) {
       cb && cb()
       return
@@ -178,18 +188,20 @@ class History {
       return
     }
 
-    if (this.preserveUrl) {
+    if (this.preserveUrl && !scrollSignal) {
       cb && cb()
       return
     }
 
     this.current = page
 
+    // A remember() write can queue behind a scroll replacement while it is being encrypted.
+    const signal = cb ? scrollSignal : this.entrySignal
     queue.add(() => {
       return this.getPageData(page).then((data) => {
         // Defer history.replaceState to the next event loop tick to prevent timing conflicts.
         // Ensure any previous history.pushState completes before replaceState is executed.
-        const doReplace = () => this.doReplaceState({ page: data }, page.url).then(() => cb?.())
+        const doReplace = () => this.doReplaceState({ page: data }, page.url, signal).then(() => cb?.())
 
         if (isChromeIOS) {
           return new Promise((resolve) => {
@@ -235,8 +247,13 @@ class History {
       documentScrollPosition?: ScrollRegion
     },
     url?: string,
+    signal?: AbortSignal,
   ): Promise<void> {
     return this.withThrottleProtection(() => {
+      if (signal?.aborted) {
+        return
+      }
+
       try {
         window.history.replaceState(
           {

@@ -33,6 +33,8 @@ createInertiaApp({
   resolve: async (name, page) => {
     const pages = import.meta.glob<DefineComponent>('./Pages/**/*.vue', { eager: true })
 
+    const holdInitial = params.has('holdInitial') && window.resolverReceivedPage !== null
+
     if (page) {
       window.resolverReceivedPage = page
     }
@@ -43,7 +45,9 @@ createInertiaApp({
       await new Promise((resolve) => setTimeout(resolve, 50))
     }
 
-    if (name === 'Visits/InterruptedVisitHeld') {
+    if (name === 'Visits/InterruptedVisitHeld' || holdInitial || page?.url === params.get('holdUrl')) {
+      params.delete('holdInitial')
+      params.delete('holdUrl')
       // Held like a slow lazy chunk, so a newer visit can start while this component is still resolving
       await new Promise((resolve) => (window.releaseHeldComponent = () => resolve(null)))
     }

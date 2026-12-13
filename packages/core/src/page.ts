@@ -10,6 +10,7 @@ import { Component, FlashData, Page, PageEvent, PageHandler, PageResolver, Route
 import { hrefToUrl, isSameUrlWithoutHash } from './url'
 
 class CurrentPage {
+  public readonly pendingUpdates = new Set<Promise<void>>()
   protected page!: Page
   protected swapComponent!: PageHandler<any>
   protected resolveComponent!: PageResolver
@@ -50,6 +51,17 @@ class CurrentPage {
     return this
   }
 
+  public trackUpdate(update: Promise<void>): Promise<void> {
+    // Visits queued during the same drain share a promise.
+    if (this.pendingUpdates.has(update)) {
+      return update
+    }
+
+    this.pendingUpdates.add(update)
+
+    return update.finally(() => this.pendingUpdates.delete(update))
+  }
+
   public set(
     page: Page,
     {
@@ -61,7 +73,8 @@ class CurrentPage {
       initialRender = false,
       clientSide = false,
       visitId,
-      isCancelled = () => false,
+      signal,
+      isCancelled = () => signal?.aborted ?? false,
       onCommit = () => {},
     }: {
       replace?: boolean
@@ -72,6 +85,7 @@ class CurrentPage {
       initialRender?: boolean
       clientSide?: boolean
       visitId?: string
+      signal?: AbortSignal
       isCancelled?: () => boolean
       onCommit?: () => void
     } = {},
@@ -133,8 +147,12 @@ class CurrentPage {
       history.clearInitialState(history.rememberedState)
 
       return new Promise<void>((resolve) =>
-        replace ? history.replaceState(pageForHistory, resolve) : history.pushState(pageForHistory, resolve),
+        replace ? history.replaceState(pageForHistory, resolve, signal) : history.pushState(pageForHistory, resolve),
       ).then(() => {
+        if (signal?.aborted) {
+          return
+        }
+
         const isNewComponent = !this.isTheSame(page)
 
         if (!isNewComponent && Object.keys(page.props.errors || {}).length > 0) {

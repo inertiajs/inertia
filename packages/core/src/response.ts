@@ -109,7 +109,8 @@ export class Response {
     history.preserveUrl = this.requestParams.all().preserveUrl
 
     try {
-      await this.setPage()
+      // An async success callback can itself be waiting for the scroll URL to change.
+      await currentPage.trackUpdate(this.setPage())
 
       // A visit that's cancelled before its page is applied reports nothing, but once the page is shown it still does
       if (this.requestParams.wasCancelledAtAll() && !this.pageApplied) {

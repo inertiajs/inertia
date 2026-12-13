@@ -1315,6 +1315,248 @@ test.describe('Component customization', () => {
 })
 
 test.describe('URL query string management', () => {
+  async function loadSecondPage(page: Page) {
+    await expect(page.getByText('User 15')).toBeVisible()
+    await scrollToBottom(page)
+    await expect(page.locator('[data-user-id="30"]')).toHaveAttribute('data-infinite-scroll-page', '2')
+  }
+
+  async function scrollWhilePending(page: Page) {
+    const url = page.url()
+    await page.locator('[data-user-id="22"]').evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    // Keep the visit unresolved past the 250ms scroll debounce.
+    await page.waitForTimeout(500)
+    expect(page.url()).toBe(url)
+  }
+
+  for (const visit of ['navigation', 'partial reload', 'client push', 'client push followed by navigation']) {
+    test(`it waits for component resolution during ${visit} before syncing the visible page`, async ({ page }) => {
+      const url = '/infinite-scroll/update-query-string?tab=2'
+      await page.goto(`/infinite-scroll/update-query-string?holdUrl=${encodeURIComponent(url)}`)
+      await loadSecondPage(page)
+
+      if (visit === 'partial reload') {
+        await page.route(url, async (route) => {
+          const response = await route.fetch()
+          const json = await response.json()
+          json.props.tab = 2
+          await route.fulfill({ response, json })
+        })
+      }
+
+      await page.evaluate(
+        ({ visit, url }) => {
+          const router = window.testing.Inertia
+          const options = { preserveState: true, preserveScroll: true }
+
+          if (visit === 'navigation') {
+            router.visit('/visits/interrupted-visit/held')
+          } else if (visit === 'partial reload') {
+            router.visit(url, {
+              ...options,
+              only: ['tab'],
+              onSuccess: () =>
+                new Promise<void>((resolve) => {
+                  document.addEventListener('inertia:clientVisit', () => resolve(), { once: true })
+                }),
+            })
+          } else {
+            router.push({ ...options, url })
+          }
+        },
+        { visit, url },
+      )
+
+      await page.waitForFunction(() => window.releaseHeldComponent !== undefined)
+      await scrollWhilePending(page)
+
+      if (visit === 'client push followed by navigation') {
+        const releasePush = await page.evaluateHandle(() => {
+          const release = window.releaseHeldComponent!
+          window.releaseHeldComponent = undefined
+          window.testing.Inertia.visit('/visits/interrupted-visit/held')
+          return release
+        })
+        await page.waitForFunction(() => window.releaseHeldComponent !== undefined)
+        await releasePush.evaluate((release) => release())
+      }
+
+      await page.evaluate(() => window.releaseHeldComponent!())
+
+      if (visit.endsWith('navigation')) {
+        await expect(page.getByText('This is the held page.')).toBeVisible()
+        await expect(page).toHaveURL('/visits/interrupted-visit/held')
+      } else {
+        await expect(page).toHaveURL('/infinite-scroll/update-query-string?tab=2&page=2')
+        if (visit === 'partial reload') {
+          expect(await page.evaluate(() => history.state.page.props.tab)).toBe(2)
+        }
+      }
+    })
+  }
+
+  test('it delivers initial flash before removing the first page parameter', async ({ page }) => {
+    await page.goto('/flash/with-infinite-scroll?holdInitial=1&page=1')
+    await page.waitForFunction(() => window.releaseHeldComponent !== undefined)
+    await page.getByText('User 9', { exact: true }).evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    await page.waitForTimeout(500)
+    expect(new URL(page.url()).searchParams.get('page')).toBe('1')
+    await page.evaluate(() => window.releaseHeldComponent!())
+    await expect(page.locator('#flash-event-count')).toHaveText('1')
+    await expect(page).toHaveURL('/flash/with-infinite-scroll?holdInitial=1')
+  })
+
+  test('it preserves the list history entry while an instant visit resolves', async ({ page }) => {
+    await page.goto('/infinite-scroll/update-query-string')
+    await loadSecondPage(page)
+    await page.evaluate(() =>
+      window.testing.Inertia.visit('/visits/interrupted-visit/held', { component: 'Visits/InterruptedVisitHeld' }),
+    )
+    await page.waitForFunction(() => window.releaseHeldComponent !== undefined)
+    await scrollWhilePending(page)
+    await page.evaluate(() => {
+      window.releaseHeldComponent!()
+      window.releaseHeldComponent = undefined
+    })
+    await expect(page.getByText('This is the held page.')).toBeVisible()
+    await page.waitForFunction(() => window.releaseHeldComponent !== undefined)
+    await page.evaluate(() => window.releaseHeldComponent!())
+    await page.goBack()
+    await expect(page).toHaveURL('/infinite-scroll/update-query-string')
+  })
+
+  async function startHistoryRecovery(page: Page) {
+    await page.evaluate(() => window.testing.Inertia.clearHistory())
+    let resume!: () => void
+    const held = new Promise<void>((resolve) => (resume = resolve))
+    await page.route('**/encrypted-history/public*', async (route) => {
+      await held
+      await route.continue()
+    })
+    const recovery = page.waitForRequest('**/encrypted-history/public*')
+    await page.goBack()
+    await recovery
+    return resume
+  }
+
+  test('it leaves the Back URL alone while recovering cleared history', async ({ page }) => {
+    await page.goto('/encrypted-history/public')
+    await expect(page.getByRole('heading', { name: 'Public page' })).toBeVisible()
+    await page.evaluate(() => window.testing.Inertia.visit('/infinite-scroll/update-query-string'))
+    await loadSecondPage(page)
+    const resume = await startHistoryRecovery(page)
+    await scrollWhilePending(page)
+    await expect(page).toHaveURL('/encrypted-history/public')
+    resume()
+    await expect(page.getByRole('heading', { name: 'Public page' })).toBeVisible()
+  })
+
+  async function holdScrollReplacement(page: Page) {
+    const list = '/infinite-scroll/update-query-string'
+    const destination = `/encrypted-history/public?holdUrl=${encodeURIComponent(`${list}?page=2`)}`
+    await page.goto(destination)
+    await expect(page.getByRole('heading', { name: 'Public page' })).toBeVisible()
+    await page.evaluate((url) => window.testing.Inertia.visit(url), list)
+    await loadSecondPage(page)
+    await page.locator('[data-user-id="22"]').evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    await page.waitForFunction(() => window.releaseHeldComponent !== undefined)
+    return destination
+  }
+
+  test('a superseded scroll replacement does not replay the destination flash', async ({ page }) => {
+    await holdScrollReplacement(page)
+    await page.evaluate(() => window.testing.Inertia.visit('/flash/initial'))
+    await expect(page.locator('#flash-events')).toContainText('Hello from server')
+    const events = await page.evaluate(async () => {
+      const events: string[] = []
+      for (const name of ['inertia:flash', 'inertia:clientVisit']) {
+        document.addEventListener(name, () => events.push(name))
+      }
+      window.releaseHeldComponent!()
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      return events
+    })
+    expect(events).toEqual([])
+  })
+
+  test('Back cancels an already resolving scroll replacement during history recovery', async ({ page }) => {
+    const destination = await holdScrollReplacement(page)
+    const resume = await startHistoryRecovery(page)
+    await page.evaluate(() => {
+      window.releaseHeldComponent!()
+      return new Promise((resolve) => requestAnimationFrame(resolve))
+    })
+    await expect(page).toHaveURL(destination)
+    expect(await page.evaluate(() => history.state.page instanceof ArrayBuffer)).toBe(true)
+    resume()
+    await expect(page.getByRole('heading', { name: 'Public page' })).toBeVisible()
+  })
+
+  test('Back cancels a scroll replacement while its history entry is being encrypted', async ({ page }) => {
+    await page.goto('/encrypted-history/public')
+    await expect(page.getByRole('heading', { name: 'Public page' })).toBeVisible()
+    await page.evaluate(() => window.testing.Inertia.visit('/infinite-scroll/update-query-string'))
+    await loadSecondPage(page)
+
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          window.testing.Inertia.replace({
+            encryptHistory: true,
+            preserveState: true,
+            preserveScroll: true,
+            onFinish: () => resolve(),
+          })
+        }),
+    )
+    await page.evaluate(() => {
+      const encrypt = crypto.subtle.encrypt.bind(crypto.subtle)
+      crypto.subtle.encrypt = async (...args) => {
+        const result = await encrypt(...args)
+        if (
+          !window.releaseHeldResponse &&
+          new TextDecoder().decode(args[2]).includes('/infinite-scroll/update-query-string?page=2')
+        ) {
+          await new Promise<void>((resolve) => (window.releaseHeldResponse = resolve))
+        }
+        return result
+      }
+    })
+    await page.locator('[data-user-id="22"]').evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    await page.waitForFunction(() => window.releaseHeldResponse !== undefined)
+    await page.evaluate(() => window.testing.Inertia.remember({ selected: 22 }, 'selection'))
+    await page.goBack()
+    await expect(page.getByRole('heading', { name: 'Public page' })).toBeVisible()
+    await page.evaluate(() => {
+      window.releaseHeldResponse!()
+      return new Promise((resolve) => requestAnimationFrame(resolve))
+    })
+    await expect(page).toHaveURL('/encrypted-history/public')
+    await expect(page.getByRole('heading', { name: 'Public page' })).toBeVisible()
+  })
+
+  test('it does not replace the history entry being restored on Back', async ({ page }) => {
+    await page.goto('/visits/interrupted-visit')
+    await page.getByRole('link', { name: 'Open the held page' }).click()
+    await page.waitForFunction(() => window.releaseHeldComponent !== undefined)
+    await page.evaluate(() => {
+      window.releaseHeldComponent!()
+      window.releaseHeldComponent = undefined
+    })
+    await expect(page.getByText('This is the held page.')).toBeVisible()
+
+    await page.evaluate(() => window.testing.Inertia.visit('/infinite-scroll/update-query-string'))
+    await loadSecondPage(page)
+
+    await page.goBack()
+    await page.waitForFunction(() => window.releaseHeldComponent !== undefined)
+    await scrollWhilePending(page)
+    await page.evaluate(() => window.releaseHeldComponent!())
+
+    await expect(page.getByText('This is the held page.')).toBeVisible()
+    await expect(page).toHaveURL('/visits/interrupted-visit/held')
+  })
+
   test('it assigns page tracking attributes to dynamically loaded items', async ({ page }) => {
     requests.listen(page)
     await page.goto('/infinite-scroll/update-query-string')

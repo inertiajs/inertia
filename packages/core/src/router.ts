@@ -349,14 +349,14 @@ export class Router {
     }
 
     if (visit.component) {
-      history.processQueue().then(() => {
-        this.performInstantSwap(visit).then(() => {
-          requestParams.preserveScroll = true
-          requestParams.preserveState = true
-          requestParams.replace = true
-          requestParams.viewTransition = false
-          sendRequest()
-        })
+      const swap = history.processQueue().then(() => this.performInstantSwap(visit))
+
+      currentPage.trackUpdate(swap).then(() => {
+        requestParams.preserveScroll = true
+        requestParams.preserveState = true
+        requestParams.replace = true
+        requestParams.viewTransition = false
+        sendRequest()
       })
     } else {
       sendRequest()
@@ -477,6 +477,11 @@ export class Router {
     this.clientVisit(params, { replace: true })
   }
 
+  /** @internal */
+  public replaceScrollUrl(url: string): void {
+    this.clientVisit({ url, preserveScroll: true, preserveState: true }, { replace: true, signal: history.entrySignal })
+  }
+
   public replaceProp<TProps = Page['props']>(
     name: string,
     value: unknown | ((oldValue: unknown, props: TProps) => unknown),
@@ -564,15 +569,19 @@ export class Router {
 
   protected clientVisit<TProps = Page['props']>(
     params: ClientSideVisitOptions<TProps>,
-    { replace = false }: { replace?: boolean } = {},
+    options: { replace?: boolean; signal?: AbortSignal } = {},
   ): void {
-    this.clientVisitQueue.add(() => this.performClientVisit(params, { replace }))
+    currentPage.trackUpdate(this.clientVisitQueue.add(() => this.performClientVisit(params, options)))
   }
 
   protected performClientVisit<TProps = Page['props']>(
     params: ClientSideVisitOptions<TProps>,
-    { replace = false }: { replace?: boolean } = {},
+    { replace = false, signal }: { replace?: boolean; signal?: AbortSignal } = {},
   ): Promise<void> {
+    if (signal?.aborted) {
+      return Promise.resolve()
+    }
+
     const current = currentPage.get()
 
     const onceProps =
@@ -620,6 +629,8 @@ export class Router {
       this.cancelAsyncRequestsFor(currentPageUrl)
     }
 
+    let committed = false
+
     return currentPage
       .set(page, {
         replace,
@@ -627,9 +638,15 @@ export class Router {
         preserveState,
         viewTransition,
         clientSide: true,
+        signal,
+        onCommit: () => (committed = true),
         visitId,
       })
       .then(() => {
+        if (signal && (!committed || signal.aborted)) {
+          return
+        }
+
         fireClientVisitEvent(currentPage.get(), { replace, visitId })
 
         const currentFlash = currentPage.get().flash

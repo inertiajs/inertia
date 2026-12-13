@@ -1,16 +1,38 @@
 import { hrefToUrl, router, urlHasProtocol, urlToString } from '..'
 import debounce from '../debounce'
 import { getElementsInViewportFromCollection } from '../domUtils'
-import { page as currentPage } from './../page'
-import Queue from './../queue'
+import { page as currentPage } from '../page'
 import { getPageFromElement } from './elements'
 
-// Shared queue among all instances to ensure URL updates are processed sequentially
-const queue = new Queue<Promise<void>>()
+// Batch the latest visible page from each list into a single replacement.
+const updates = new Map<(params: URLSearchParams, item: HTMLElement) => void, HTMLElement>()
 
-let initialUrl: URL | null
-let payloadUrl: URL | null
-let initialUrlWasAbsolute: boolean | null = null
+const syncUrl = debounce(async () => {
+  // A visit can start more work while another settles. Don't yield between
+  // the final check and replace(), which starts a page visit of its own.
+  while (currentPage.pendingUpdates.size) {
+    await Promise.allSettled(currentPage.pendingUpdates)
+  }
+
+  if (currentPage.isCleared()) {
+    updates.clear()
+    return
+  }
+
+  const currentUrl = currentPage.get().url
+  const url = hrefToUrl(currentUrl)
+  const initialUrl = url.href
+
+  try {
+    updates.forEach((item, update) => update(url.searchParams, item))
+  } finally {
+    updates.clear()
+  }
+
+  if (url.href !== initialUrl) {
+    router.replaceScrollUrl(urlToString(url, urlHasProtocol(currentUrl)))
+  }
+}, 0)
 
 /**
  * As users scroll through infinite content, this system updates the URL to reflect
@@ -24,60 +46,10 @@ export const useInfiniteScrollQueryString = (options: {
 }) => {
   let enabled = true
 
-  const queuePageUpdate = (page: string) => {
-    queue
-      .add(() => {
-        return new Promise((resolve) => {
-          if (!enabled) {
-            initialUrl = payloadUrl = null
-            return resolve()
-          }
-
-          if (!initialUrl || !payloadUrl) {
-            const currentPageUrl = currentPage.get().url
-            initialUrl = hrefToUrl(currentPageUrl)
-            payloadUrl = hrefToUrl(currentPageUrl)
-            initialUrlWasAbsolute = urlHasProtocol(currentPageUrl)
-          }
-
-          const pageName = options.getPageName()
-          const searchParams = payloadUrl.searchParams
-
-          // Clean URLs: don't show ?page=1 in the URL, just remove the parameter entirely
-          if (page === '1') {
-            searchParams.delete(pageName)
-          } else {
-            searchParams.set(pageName, page)
-          }
-
-          setTimeout(() => resolve())
-        })
-      })
-      .finally(() => {
-        if (
-          enabled &&
-          initialUrl &&
-          payloadUrl &&
-          initialUrl.href !== payloadUrl.href &&
-          initialUrlWasAbsolute !== null
-        ) {
-          // Update URL without triggering a page reload or affecting scroll position
-          router.replace({
-            url: urlToString(payloadUrl, initialUrlWasAbsolute),
-            preserveScroll: true,
-            preserveState: true,
-          })
-        }
-
-        initialUrl = payloadUrl = initialUrlWasAbsolute = null
-      })
-  }
-
-  // Debounced to avoid excessive URL updates during fast scrolling
-  const onItemIntersected = debounce((itemElement: HTMLElement) => {
+  const updateQueryString = (params: URLSearchParams, itemElement: HTMLElement) => {
     const itemsElement = options.getItemsElement()
 
-    if (!enabled || options.shouldPreserveUrl() || !itemElement || !itemsElement) {
+    if (options.shouldPreserveUrl() || !itemsElement?.contains(itemElement)) {
       return
     }
 
@@ -99,13 +71,25 @@ export const useInfiniteScrollQueryString = (options: {
     const sortedPages = Array.from(pageMap.entries()).sort((a, b) => b[1] - a[1])
     const mostVisiblePage = sortedPages[0]?.[0]
 
-    if (mostVisiblePage !== undefined) {
-      queuePageUpdate(mostVisiblePage)
+    if (mostVisiblePage === '1') {
+      params.delete(options.getPageName())
+    } else if (mostVisiblePage !== undefined) {
+      params.set(options.getPageName(), mostVisiblePage)
+    }
+  }
+
+  const onItemIntersected = debounce((itemElement: HTMLElement) => {
+    if (enabled && !options.shouldPreserveUrl()) {
+      updates.set(updateQueryString, itemElement)
+      syncUrl()
     }
   }, 250)
 
   return {
     onItemIntersected,
-    cancel: () => (enabled = false),
+    cancel: () => {
+      enabled = false
+      updates.delete(updateQueryString)
+    },
   }
 }
