@@ -607,6 +607,40 @@ test.describe('Live props', () => {
     await expect(page.locator('#order')).not.toHaveText('order-from-payload')
   })
 
+  test('it waits for a form that posts elsewhere and redirects back before it reloads', async ({ page }) => {
+    pageLoads.watch(page)
+    await page.goto('/live')
+    requests.listen(page)
+
+    const submitted = page.waitForRequest('**/live/submit**')
+    const redirected = page.waitForResponse((response) => new URL(response.url()).pathname === '/live')
+
+    await page.evaluate(() => window.testing.Inertia.post('/live/submit?delay=800'))
+    await submitted
+
+    // The broadcast arrives while the form is still out, and the page it will
+    // land on is this one
+    await emit(page, 'orders.1', ORDER_EVENT)
+    await expect(page.locator('#events')).toHaveText('1')
+    await page.waitForTimeout(300)
+
+    const partialsDuring = await Promise.all(
+      requests.requests
+        .filter((request) => new URL(request.url()).pathname === '/live')
+        .map(async (request) => (await request.allHeaders())['x-inertia-partial-data']),
+    )
+
+    expect(partialsDuring).toEqual([])
+
+    await redirected
+
+    const reloaded = await page.waitForRequest(
+      (request) => new URL(request.url()).pathname === '/live' && !!request.headers()['x-inertia-partial-data'],
+    )
+
+    expect(reloaded.headers()['x-inertia-partial-data']).toBe('order,stats')
+  })
+
   test('it does not reload live props when the transport connects for the first time', async ({ page }) => {
     pageLoads.watch(page)
     await page.goto('/live')
