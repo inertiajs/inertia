@@ -61,7 +61,8 @@ class CurrentPage {
       initialRender = false,
       clientSide = false,
       visitId,
-      isCancelled = () => false,
+      signal,
+      isCancelled = () => signal?.aborted ?? false,
       onCommit = () => {},
     }: {
       replace?: boolean
@@ -72,6 +73,7 @@ class CurrentPage {
       initialRender?: boolean
       clientSide?: boolean
       visitId?: string
+      signal?: AbortSignal
       isCancelled?: () => boolean
       onCommit?: () => void
     } = {},
@@ -133,8 +135,12 @@ class CurrentPage {
       history.clearInitialState(history.rememberedState)
 
       return new Promise<void>((resolve) =>
-        replace ? history.replaceState(pageForHistory, resolve) : history.pushState(pageForHistory, resolve),
+        replace ? history.replaceState(pageForHistory, resolve, signal) : history.pushState(pageForHistory, resolve),
       ).then(() => {
+        if (signal?.aborted) {
+          return
+        }
+
         const isNewComponent = !this.isTheSame(page)
 
         if (!isNewComponent && Object.keys(page.props.errors || {}).length > 0) {

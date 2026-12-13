@@ -1,6 +1,7 @@
 import { hrefToUrl, router, urlHasProtocol, urlToString } from '..'
 import debounce from '../debounce'
 import { getElementsInViewportFromCollection } from '../domUtils'
+import { history } from '../history'
 import { page as currentPage } from './../page'
 import Queue from './../queue'
 import { getPageFromElement } from './elements'
@@ -25,10 +26,12 @@ export const useInfiniteScrollQueryString = (options: {
   let enabled = true
 
   const queuePageUpdate = (page: string) => {
+    const signal = history.entrySignal
+
     queue
       .add(() => {
         return new Promise((resolve) => {
-          if (!enabled) {
+          if (!enabled || signal.aborted) {
             initialUrl = payloadUrl = null
             return resolve()
           }
@@ -56,17 +59,14 @@ export const useInfiniteScrollQueryString = (options: {
       .finally(() => {
         if (
           enabled &&
+          !signal.aborted &&
           initialUrl &&
           payloadUrl &&
           initialUrl.href !== payloadUrl.href &&
           initialUrlWasAbsolute !== null
         ) {
           // Update URL without triggering a page reload or affecting scroll position
-          router.replace({
-            url: urlToString(payloadUrl, initialUrlWasAbsolute),
-            preserveScroll: true,
-            preserveState: true,
-          })
+          router.replaceScrollUrl(urlToString(payloadUrl, initialUrlWasAbsolute))
         }
 
         initialUrl = payloadUrl = initialUrlWasAbsolute = null
