@@ -113,19 +113,19 @@ export class Response {
     history.preserveUrl = this.requestParams.all().preserveUrl
 
     try {
-      // Only scroll sync can stop waiting early. The response queue still awaits the actual visit.
-      let release!: VoidFunction
-      currentPage.trackUpdate(new Promise<void>((resolve) => (release = resolve)))
+      // An async onSuccess can itself be waiting for scroll sync.
+      let resume!: VoidFunction
+      currentPage.trackUpdate(new Promise<void>((resolve) => (resume = resolve)))
       this.requestParams.onCancelUpdate = () => {
         // A dropped response must not suppress the next client visit's history write.
         history.preserveUrl = false
-        release()
+        resume()
       }
       try {
         await this.setPage()
       } finally {
         this.requestParams.onCancelUpdate = undefined
-        release()
+        resume()
       }
 
       // A visit that's cancelled before its page is applied reports nothing, but once the page is shown it still does

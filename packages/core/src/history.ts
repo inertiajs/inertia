@@ -11,26 +11,12 @@ const queue = new Queue<Promise<void>>()
 const isChromeIOS = !isServer && /CriOS/.test(window.navigator.userAgent)
 
 class History {
-  protected entry = new AbortController()
   public rememberedState = 'rememberedState' as const
   public scrollRegions = 'scrollRegions' as const
   public preserveUrl = false
-  protected pendingScrollOrigin?: string
   protected current: Partial<Page> = {}
   // We need initialState for `restore`
   protected initialState: Partial<Page> | null = null
-
-  public get entrySignal(): AbortSignal {
-    return this.entry.signal
-  }
-
-  public onPopstate(): string | undefined {
-    const origin = this.pendingScrollOrigin
-    this.pendingScrollOrigin = undefined
-    this.entry.abort()
-    this.entry = new AbortController()
-    return origin
-  }
 
   public remember(data: unknown, key: string): void {
     this.replaceState({
@@ -177,9 +163,9 @@ class History {
     return window.history.state?.documentScrollPosition || { top: 0, left: 0 }
   }
 
-  public replaceState(page: Page, visit?: { onFinish: VoidFunction; scrollSignal?: AbortSignal }): void {
+  public replaceState(page: Page, cb: (() => void) | null = null): void {
     if (isEqual(this.current, page)) {
-      visit?.onFinish()
+      cb && cb()
       return
     }
 
@@ -192,13 +178,9 @@ class History {
       return
     }
 
-    if (this.preserveUrl && !visit?.scrollSignal) {
-      visit?.onFinish()
+    if (this.preserveUrl) {
+      cb && cb()
       return
-    }
-
-    if (visit?.scrollSignal) {
-      this.pendingScrollOrigin = window.location.href
     }
 
     this.current = page
@@ -207,16 +189,7 @@ class History {
       return this.getPageData(page).then((data) => {
         // Defer history.replaceState to the next event loop tick to prevent timing conflicts.
         // Ensure any previous history.pushState completes before replaceState is executed.
-        const doReplace = async () => {
-          try {
-            await this.doReplaceState({ page: data }, page.url, visit?.scrollSignal)
-          } finally {
-            if (visit?.scrollSignal === this.entrySignal) {
-              this.pendingScrollOrigin = undefined
-            }
-          }
-          visit?.onFinish()
-        }
+        const doReplace = () => this.doReplaceState({ page: data }, page.url).then(() => cb?.())
 
         if (isChromeIOS) {
           return new Promise((resolve) => {
@@ -262,13 +235,8 @@ class History {
       documentScrollPosition?: ScrollRegion
     },
     url?: string,
-    signal?: AbortSignal,
   ): Promise<void> {
     return this.withThrottleProtection(() => {
-      if (signal?.aborted) {
-        return
-      }
-
       try {
         window.history.replaceState(
           {

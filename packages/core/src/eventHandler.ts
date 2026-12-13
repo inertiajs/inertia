@@ -82,15 +82,14 @@ class EventHandler {
   }
 
   protected handlePopstateEvent(event: PopStateEvent): void {
-    // Queued writes still belong to the entry we just left, even while decryption is pending.
-    const scrollOrigin = history.onPopstate()
     this.onWindowScroll.cancel()
     this.onScroll.cancel()
+    this.fireInternalEvent('popstate')
 
     const state = event.state || null
 
     if (state === null) {
-      const url = hrefToUrl(scrollOrigin ?? currentPage.get().url)
+      const url = hrefToUrl(currentPage.get().url)
       url.hash = window.location.hash
 
       history.replaceState({ ...currentPage.getWithoutFlashData(), url: url.href })
@@ -107,7 +106,7 @@ class EventHandler {
     // so a response that arrives in the meantime can't replace the restored page
     router.cancelAll({ prefetch: false })
 
-    const decryption = history
+    history
       .decrypt(state.page)
       .then((data) => {
         if (currentPage.get().version !== data.version) {
@@ -115,7 +114,7 @@ class EventHandler {
           return
         }
 
-        const restoration = currentPage.setQuietly(data, { preserveState: false }).then(() => {
+        currentPage.setQuietly(data, { preserveState: false }).then(() => {
           Scroll.restore(history.getScrollRegions())
           fireNavigateEvent(currentPage.get(), { type: 'history' })
 
@@ -134,14 +133,10 @@ class EventHandler {
             this.fireInternalEvent('loadDeferredProps', pendingDeferred)
           }
         })
-
-        currentPage.trackUpdate(restoration)
       })
       .catch(() => {
         this.onMissingHistoryItem()
       })
-
-    currentPage.trackUpdate(decryption)
   }
 }
 

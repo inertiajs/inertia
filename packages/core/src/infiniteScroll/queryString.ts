@@ -1,6 +1,7 @@
 import { hrefToUrl, router, urlHasProtocol, urlToString } from '..'
 import debounce from '../debounce'
 import { getElementsInViewportFromCollection } from '../domUtils'
+import { eventHandler } from '../eventHandler'
 import { page as currentPage } from '../page'
 import { getPageFromElement } from './elements'
 
@@ -13,8 +14,7 @@ const syncUrl = debounce(async () => {
     return
   }
 
-  // A visit can start more work while another settles. Don't yield between
-  // the final check and replace(), which starts a page visit of its own.
+  // A visit can start another visit. Don't yield between the final check and replace().
   waiting = true
   while (currentPage.pendingUpdates.size) {
     await Promise.allSettled(currentPage.pendingUpdates)
@@ -37,7 +37,7 @@ const syncUrl = debounce(async () => {
   }
 
   if (url.href !== initialUrl) {
-    router.replaceScrollUrl(urlToString(url, urlHasProtocol(currentUrl)))
+    router.replace({ url: urlToString(url, urlHasProtocol(currentUrl)), preserveScroll: true, preserveState: true })
   }
 }, 0)
 
@@ -92,11 +92,19 @@ export const useInfiniteScrollQueryString = (options: {
     }
   }, 250)
 
+  const discard = () => {
+    onItemIntersected.cancel()
+    updates.delete(updateQueryString)
+  }
+
+  const unsubscribe = typeof window !== 'undefined' ? eventHandler.on('popstate', discard) : undefined
+
   return {
     onItemIntersected,
     cancel: () => {
       enabled = false
-      updates.delete(updateQueryString)
+      discard()
+      unsubscribe?.()
     },
   }
 }

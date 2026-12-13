@@ -51,15 +51,11 @@ class CurrentPage {
     return this
   }
 
-  public trackUpdate(update: Promise<void>): Promise<void> {
-    // Visits queued during the same drain share a promise.
-    if (this.pendingUpdates.has(update)) {
-      return update
+  public trackUpdate(update: Promise<void>): void {
+    if (!this.pendingUpdates.has(update)) {
+      this.pendingUpdates.add(update)
+      update.finally(() => this.pendingUpdates.delete(update))
     }
-
-    this.pendingUpdates.add(update)
-
-    return update.finally(() => this.pendingUpdates.delete(update))
   }
 
   public set(
@@ -73,8 +69,7 @@ class CurrentPage {
       initialRender = false,
       clientSide = false,
       visitId,
-      signal,
-      isCancelled = () => signal?.aborted ?? false,
+      isCancelled = () => false,
       onCommit = () => {},
       onSuperseded,
     }: {
@@ -86,7 +81,6 @@ class CurrentPage {
       initialRender?: boolean
       clientSide?: boolean
       visitId?: string
-      signal?: AbortSignal
       isCancelled?: () => boolean
       onCommit?: () => void
       onSuperseded?: VoidFunction
@@ -152,14 +146,8 @@ class CurrentPage {
       history.clearInitialState(history.rememberedState)
 
       return new Promise<void>((resolve) =>
-        replace
-          ? history.replaceState(pageForHistory, { onFinish: resolve, scrollSignal: signal })
-          : history.pushState(pageForHistory, resolve),
+        replace ? history.replaceState(pageForHistory, resolve) : history.pushState(pageForHistory, resolve),
       ).then(() => {
-        if (signal?.aborted) {
-          return
-        }
-
         const isNewComponent = !this.isTheSame(page)
 
         if (!isNewComponent && Object.keys(page.props.errors || {}).length > 0) {

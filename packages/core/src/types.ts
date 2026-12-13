@@ -620,6 +620,7 @@ export type GlobalEventCallback<TEventName extends GlobalEventNames<T>, T extend
 ) => GlobalEventResult<TEventName, T>
 
 export type InternalEvent =
+  | 'popstate'
   | 'missingHistoryItem'
   | 'loadDeferredProps'
   | 'historyQuotaExceeded'
