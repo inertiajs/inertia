@@ -83,14 +83,14 @@ class EventHandler {
 
   protected handlePopstateEvent(event: PopStateEvent): void {
     // Queued writes still belong to the entry we just left, even while decryption is pending.
-    history.onPopstate()
+    const scrollOrigin = history.onPopstate()
     this.onWindowScroll.cancel()
     this.onScroll.cancel()
 
     const state = event.state || null
 
     if (state === null) {
-      const url = hrefToUrl(currentPage.get().url)
+      const url = hrefToUrl(scrollOrigin ?? currentPage.get().url)
       url.hash = window.location.hash
 
       history.replaceState({ ...currentPage.getWithoutFlashData(), url: url.href })

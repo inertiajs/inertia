@@ -31,7 +31,7 @@ export class InitialVisit {
 
     const scrollRegions = history.getScrollRegions()
 
-    const decryption = history
+    history
       .decrypt()
       .then((data) => {
         if (currentPage.get().version !== data.version) {
@@ -41,18 +41,14 @@ export class InitialVisit {
 
         const visitId = uid()
 
-        const restoration = currentPage.set(data, { preserveScroll: true, preserveState: true, visitId }).then(() => {
+        currentPage.set(data, { preserveScroll: true, preserveState: true, visitId }).then(() => {
           Scroll.restore(scrollRegions)
           fireNavigateEvent(currentPage.get(), { type: 'history', visitId })
         })
-
-        currentPage.trackUpdate(restoration)
       })
       .catch(() => {
         eventHandler.onMissingHistoryItem()
       })
-
-    currentPage.trackUpdate(decryption)
 
     return true
   }
@@ -73,7 +69,7 @@ export class InitialVisit {
       currentPage.setUrlHash(window.location.hash)
     }
 
-    const decryption = history
+    history
       .decrypt(currentPage.get())
       .then(() => {
         const visitId = uid()
@@ -81,7 +77,7 @@ export class InitialVisit {
         const scrollRegions = history.getScrollRegions()
         currentPage.remember(rememberedState)
 
-        const restoration = currentPage
+        currentPage
           .set(currentPage.get(), {
             preserveScroll: locationVisit.preserveScroll,
             preserveState: true,
@@ -95,14 +91,10 @@ export class InitialVisit {
 
             this.fireInitialEvents(visitId)
           })
-
-        currentPage.trackUpdate(restoration)
       })
       .catch(() => {
         eventHandler.onMissingHistoryItem()
       })
-
-    currentPage.trackUpdate(decryption)
 
     return true
   }
@@ -114,7 +106,7 @@ export class InitialVisit {
 
     const visitId = uid()
 
-    const initialVisit = currentPage
+    currentPage
       .set(currentPage.get(), { preserveScroll: true, preserveState: true, initialRender: true, visitId })
       .then(() => {
         if (navigationType.isReload()) {
@@ -125,8 +117,6 @@ export class InitialVisit {
 
         this.fireInitialEvents(visitId)
       })
-
-    currentPage.trackUpdate(initialVisit)
   }
 
   protected static fireInitialEvents(visitId: string): void {

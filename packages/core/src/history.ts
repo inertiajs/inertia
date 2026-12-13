@@ -15,6 +15,7 @@ class History {
   public rememberedState = 'rememberedState' as const
   public scrollRegions = 'scrollRegions' as const
   public preserveUrl = false
+  protected pendingScrollOrigin?: string
   protected current: Partial<Page> = {}
   // We need initialState for `restore`
   protected initialState: Partial<Page> | null = null
@@ -23,9 +24,12 @@ class History {
     return this.entry.signal
   }
 
-  public onPopstate(): void {
+  public onPopstate(): string | undefined {
+    const origin = this.pendingScrollOrigin
+    this.pendingScrollOrigin = undefined
     this.entry.abort()
     this.entry = new AbortController()
+    return origin
   }
 
   public remember(data: unknown, key: string): void {
@@ -173,9 +177,9 @@ class History {
     return window.history.state?.documentScrollPosition || { top: 0, left: 0 }
   }
 
-  public replaceState(page: Page, cb: (() => void) | null = null, scrollSignal?: AbortSignal): void {
+  public replaceState(page: Page, visit?: { onFinish: VoidFunction; scrollSignal?: AbortSignal }): void {
     if (isEqual(this.current, page)) {
-      cb && cb()
+      visit?.onFinish()
       return
     }
 
@@ -188,20 +192,31 @@ class History {
       return
     }
 
-    if (this.preserveUrl && !scrollSignal) {
-      cb && cb()
+    if (this.preserveUrl && !visit?.scrollSignal) {
+      visit?.onFinish()
       return
+    }
+
+    if (visit?.scrollSignal) {
+      this.pendingScrollOrigin = window.location.href
     }
 
     this.current = page
 
-    // A remember() write can queue behind a scroll replacement while it is being encrypted.
-    const signal = cb ? scrollSignal : this.entrySignal
     queue.add(() => {
       return this.getPageData(page).then((data) => {
         // Defer history.replaceState to the next event loop tick to prevent timing conflicts.
         // Ensure any previous history.pushState completes before replaceState is executed.
-        const doReplace = () => this.doReplaceState({ page: data }, page.url, signal).then(() => cb?.())
+        const doReplace = async () => {
+          try {
+            await this.doReplaceState({ page: data }, page.url, visit?.scrollSignal)
+          } finally {
+            if (visit?.scrollSignal === this.entrySignal) {
+              this.pendingScrollOrigin = undefined
+            }
+          }
+          visit?.onFinish()
+        }
 
         if (isChromeIOS) {
           return new Promise((resolve) => {

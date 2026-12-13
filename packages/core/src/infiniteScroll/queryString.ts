@@ -6,13 +6,20 @@ import { getPageFromElement } from './elements'
 
 // Batch the latest visible page from each list into a single replacement.
 const updates = new Map<(params: URLSearchParams, item: HTMLElement) => void, HTMLElement>()
+let waiting = false
 
 const syncUrl = debounce(async () => {
+  if (waiting) {
+    return
+  }
+
   // A visit can start more work while another settles. Don't yield between
   // the final check and replace(), which starts a page visit of its own.
+  waiting = true
   while (currentPage.pendingUpdates.size) {
     await Promise.allSettled(currentPage.pendingUpdates)
   }
+  waiting = false
 
   if (currentPage.isCleared()) {
     updates.clear()

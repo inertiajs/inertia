@@ -106,11 +106,27 @@ export class Response {
 
     await history.processQueue()
 
+    if (this.requestParams.wasCancelledAtAll()) {
+      return
+    }
+
     history.preserveUrl = this.requestParams.all().preserveUrl
 
     try {
-      // An async success callback can itself be waiting for the scroll URL to change.
-      await currentPage.trackUpdate(this.setPage())
+      // Only scroll sync can stop waiting early. The response queue still awaits the actual visit.
+      let release!: VoidFunction
+      currentPage.trackUpdate(new Promise<void>((resolve) => (release = resolve)))
+      this.requestParams.onCancelUpdate = () => {
+        // A dropped response must not suppress the next client visit's history write.
+        history.preserveUrl = false
+        release()
+      }
+      try {
+        await this.setPage()
+      } finally {
+        this.requestParams.onCancelUpdate = undefined
+        release()
+      }
 
       // A visit that's cancelled before its page is applied reports nothing, but once the page is shown it still does
       if (this.requestParams.wasCancelledAtAll() && !this.pageApplied) {
@@ -321,7 +337,9 @@ export class Response {
       cached: visit.cached,
       visitId: visit.id,
       isCancelled: () => this.requestParams.wasCancelledAtAll(),
+      onSuperseded: () => this.requestParams.onCancelUpdate?.(),
       onCommit: () => {
+        this.requestParams.onCancelUpdate = undefined
         this.pageApplied = true
 
         // The page is only left once it's replaced, a dropped visit leaves its requests running

@@ -349,14 +349,14 @@ export class Router {
     }
 
     if (visit.component) {
-      const swap = history.processQueue().then(() => this.performInstantSwap(visit))
-
-      currentPage.trackUpdate(swap).then(() => {
-        requestParams.preserveScroll = true
-        requestParams.preserveState = true
-        requestParams.replace = true
-        requestParams.viewTransition = false
-        sendRequest()
+      history.processQueue().then(() => {
+        this.performInstantSwap(visit).then(() => {
+          requestParams.preserveScroll = true
+          requestParams.preserveState = true
+          requestParams.replace = true
+          requestParams.viewTransition = false
+          sendRequest()
+        })
       })
     } else {
       sendRequest()

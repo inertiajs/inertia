@@ -15,7 +15,7 @@ class CurrentPage {
   protected swapComponent!: PageHandler<any>
   protected resolveComponent!: PageResolver
   protected onFlashCallback?: (flash: Page['flash']) => void
-  protected componentId = {}
+  protected componentId: { onSuperseded?: VoidFunction } = {}
   protected listeners: {
     event: PageEvent
     callback: VoidFunction
@@ -76,6 +76,7 @@ class CurrentPage {
       signal,
       isCancelled = () => signal?.aborted ?? false,
       onCommit = () => {},
+      onSuperseded,
     }: {
       replace?: boolean
       preserveScroll?: boolean
@@ -88,6 +89,7 @@ class CurrentPage {
       signal?: AbortSignal
       isCancelled?: () => boolean
       onCommit?: () => void
+      onSuperseded?: VoidFunction
     } = {},
   ): Promise<void> {
     const previousPendingDeferredProps = this.pendingDeferredProps
@@ -111,7 +113,8 @@ class CurrentPage {
 
     const pendingDeferredProps = this.pendingDeferredProps
 
-    this.componentId = {}
+    this.componentId.onSuperseded?.()
+    this.componentId = { onSuperseded }
 
     const componentId = this.componentId
 
@@ -131,6 +134,8 @@ class CurrentPage {
         return
       }
 
+      // Once committed, even an interrupted visit must finish writing its history entry.
+      componentId.onSuperseded = undefined
       onCommit()
 
       page.rememberedState ??= {}
@@ -147,7 +152,9 @@ class CurrentPage {
       history.clearInitialState(history.rememberedState)
 
       return new Promise<void>((resolve) =>
-        replace ? history.replaceState(pageForHistory, resolve, signal) : history.pushState(pageForHistory, resolve),
+        replace
+          ? history.replaceState(pageForHistory, { onFinish: resolve, scrollSignal: signal })
+          : history.pushState(pageForHistory, resolve),
       ).then(() => {
         if (signal?.aborted) {
           return
@@ -225,6 +232,7 @@ class CurrentPage {
     } = {},
   ) {
     // A restored history entry supersedes any page update still resolving its component
+    this.componentId.onSuperseded?.()
     this.componentId = {}
 
     return this.resolve(page.component, page).then((component) => {
