@@ -96,11 +96,31 @@ describe('propRefreshes', () => {
     expect(propRefreshes.isRefreshing('users')).toBe(false)
   })
 
-  it('ignores prefetches and requests aimed at another page', () => {
+  it('ignores prefetches and async requests aimed at another page', () => {
     trackPropRefresh(makeVisit({ id: 'visit-1', prefetch: true }))
-    trackPropRefresh(makeVisit({ id: 'visit-2', url: new URL('http://localhost/organizations') }))
+    trackPropRefresh(makeVisit({ id: 'visit-2', url: new URL('http://localhost/organizations'), async: true }))
 
     expect(propRefreshes.isRefreshing('users')).toBe(false)
+    expect(propRefreshes.isNavigating()).toBe(false)
+  })
+
+  it('counts a visit to another page as navigating until it finishes, since it may redirect back', () => {
+    const listener = vi.fn()
+    const unsubscribe = propRefreshes.onChange(listener)
+    const submit = makeVisit({ url: new URL('http://localhost/users/1/approve'), method: 'post', async: false })
+
+    trackPropRefresh(submit)
+
+    expect(propRefreshes.isNavigating()).toBe(true)
+    // The page it lands on is not known yet, so no single prop counts as refreshing
+    expect(propRefreshes.isRefreshing('users')).toBe(false)
+
+    untrackPropRefresh(submit)
+
+    expect(propRefreshes.isNavigating()).toBe(false)
+    expect(listener).toHaveBeenCalledTimes(2)
+
+    unsubscribe()
   })
 
   it('ignores a request it never tracked, so untracking twice is safe', () => {
