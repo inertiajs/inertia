@@ -1,7 +1,118 @@
+import { escape } from 'es-toolkit/compat'
 import debounce from './debounce'
 import type { HeadManager, HeadManagerOnUpdateCallback, Page, ServerHeadOption } from './types'
 
 const serverHeadProviderId = 'server'
+
+const htmlEntities: Record<string, string> = {
+  amp: '&',
+  AMP: '&',
+  lt: '<',
+  LT: '<',
+  gt: '>',
+  GT: '>',
+  quot: '"',
+  QUOT: '"',
+  apos: "'",
+  nbsp: '\u00a0',
+  copy: '©',
+  COPY: '©',
+  reg: '®',
+  REG: '®',
+  trade: '™',
+  mdash: '—',
+  ndash: '–',
+  hellip: '…',
+  middot: '·',
+  bull: '•',
+  lsquo: '‘',
+  rsquo: '’',
+  ldquo: '“',
+  rdquo: '”',
+  laquo: '«',
+  raquo: '»',
+  euro: '€',
+  pound: '£',
+  yen: '¥',
+  cent: '¢',
+  times: '×',
+  divide: '÷',
+  plusmn: '±',
+  deg: '°',
+  sect: '§',
+  para: '¶',
+  larr: '←',
+  rarr: '→',
+  uarr: '↑',
+  darr: '↓',
+  harr: '↔',
+}
+
+const html5C1Replacements: Record<number, number> = {
+  0x80: 0x20ac,
+  0x82: 0x201a,
+  0x83: 0x0192,
+  0x84: 0x201e,
+  0x85: 0x2026,
+  0x86: 0x2020,
+  0x87: 0x2021,
+  0x88: 0x02c6,
+  0x89: 0x2030,
+  0x8a: 0x0160,
+  0x8b: 0x2039,
+  0x8c: 0x0152,
+  0x8e: 0x017d,
+  0x91: 0x2018,
+  0x92: 0x2019,
+  0x93: 0x201c,
+  0x94: 0x201d,
+  0x95: 0x2022,
+  0x96: 0x2013,
+  0x97: 0x2014,
+  0x98: 0x02dc,
+  0x99: 0x2122,
+  0x9a: 0x0161,
+  0x9b: 0x203a,
+  0x9c: 0x0153,
+  0x9e: 0x017e,
+  0x9f: 0x0178,
+}
+
+function decodeNumericCodePoint(codePoint: number): string {
+  if (
+    Number.isNaN(codePoint) ||
+    codePoint === 0 ||
+    codePoint > 0x10ffff ||
+    (codePoint >= 0xd800 && codePoint <= 0xdfff)
+  ) {
+    return '\ufffd'
+  }
+
+  return String.fromCodePoint(html5C1Replacements[codePoint] ?? codePoint)
+}
+
+function decodeTitleText(value: string): string {
+  if (!value.includes('&')) {
+    return value
+  }
+
+  return value.replace(
+    /&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|([a-zA-Z]+));/g,
+    (match, dec: string | undefined, hex: string | undefined, named: string | undefined) => {
+      if (dec !== undefined) {
+        return decodeNumericCodePoint(Number.parseInt(dec, 10))
+      }
+
+      if (hex !== undefined) {
+        return decodeNumericCodePoint(Number.parseInt(hex, 16))
+      }
+
+      return named !== undefined && Object.prototype.hasOwnProperty.call(htmlEntities, named)
+        ? htmlEntities[named]
+        : match
+    },
+  )
+}
 
 function ensureElementHasInertiaAttribute(element: string, index: number): string {
   if (element.match(/\sdata-inertia(=|\s|>)/)) {
@@ -149,7 +260,7 @@ export default function createHeadManager(
       .flatMap((id) => states[id])
 
     const defaults: Record<string, string> = {
-      ...(title ? { title: `<title data-inertia="">${title}</title>` } : {}),
+      ...(title ? { title: `<title data-inertia="">${escape(title)}</title>` } : {}),
     }
 
     const elements = serverHead.concat(providerHead).reduce((carry, element) => {
@@ -157,9 +268,18 @@ export default function createHeadManager(
         return carry
       }
 
-      if (element.indexOf('<title ') === 0) {
-        const title = element.match(/(<title [^>]+>)(.*?)(<\/title>)/s)
-        carry.title = title ? `${title[1]}${titleCallback(title[2])}${title[3]}` : element
+      if (/^<title[\s>]/i.test(element)) {
+        const openTagEnd = element.indexOf('>')
+        if (openTagEnd !== -1) {
+          const openTag = element.slice(0, openTagEnd + 1)
+          const rest = element.slice(openTagEnd + 1)
+          const closeTagStart = rest.search(/<\/title(?:>|[\t\n\f\r /])/i)
+          if (closeTagStart !== -1 && rest.indexOf('>', closeTagStart + 7) !== -1) {
+            carry.title = `${openTag}${escape(titleCallback(decodeTitleText(rest.slice(0, closeTagStart))))}</title>`
+            return carry
+          }
+        }
+        carry.title = element
         return carry
       }
 
