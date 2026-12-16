@@ -579,9 +579,14 @@ integrations.forEach((integration) => {
         await expect.poll(() => requests.responses.length).toBe(1)
 
         const cancelledRequestError = await requests.failed[0].failure()?.errorText
+        // WebKit reports "cancelled" on macOS and "Load request cancelled" on Linux
         const expectedError =
-          browserName === 'webkit' ? 'cancelled' : browserName === 'firefox' ? 'NS_BINDING_ABORTED' : 'net::ERR_ABORTED'
-        expect(cancelledRequestError).toBe(expectedError)
+          browserName === 'webkit'
+            ? /cancelled$/
+            : browserName === 'firefox'
+              ? 'NS_BINDING_ABORTED'
+              : 'net::ERR_ABORTED'
+        expect(cancelledRequestError).toMatch(expectedError)
       },
     )
 

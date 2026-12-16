@@ -86,19 +86,19 @@ test.describe('history quota exceeded', () => {
     await clickAndWaitForResponse(page, `Page ${pageAfterReload}`, `/history-quota/${pageAfterReload}`)
     await expect(page.getByText(`History Quota Test - Page ${pageAfterReload}`)).toBeVisible()
 
-    await page.goBack()
+    await page.goBack({ waitUntil: 'commit' })
     await page.waitForURL(`/history-quota/${reloadAtPage}`)
     await expect(page.getByText(`History Quota Test - Page ${reloadAtPage}`)).toBeVisible()
 
-    await page.goBack()
+    await page.goBack({ waitUntil: 'commit' })
     await page.waitForURL(`/history-quota/${reloadAtPage - 1}`)
     await expect(page.getByText(`History Quota Test - Page ${reloadAtPage - 1}`)).toBeVisible()
 
-    await page.goForward()
+    await page.goForward({ waitUntil: 'commit' })
     await page.waitForURL(`/history-quota/${reloadAtPage}`)
     await expect(page.getByText(`History Quota Test - Page ${reloadAtPage}`)).toBeVisible()
 
-    await page.goForward()
+    await page.goForward({ waitUntil: 'commit' })
     await page.waitForURL(`/history-quota/${pageAfterReload}`)
     await expect(page.getByText(`History Quota Test - Page ${pageAfterReload}`)).toBeVisible()
   })

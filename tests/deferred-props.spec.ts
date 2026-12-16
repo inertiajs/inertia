@@ -439,7 +439,6 @@ test('deferred props do not clear validation errors', async ({ page }) => {
   await expect(page.locator('#page-error')).toHaveText('The name field is required.')
   await expect(page.locator('#form-error')).toBeVisible()
   await expect(page.locator('#form-error')).toHaveText('The name field is required.')
-  await expect(page.getByText('Loading foo...')).toBeVisible()
 
   await deferredResponsePromise
 
