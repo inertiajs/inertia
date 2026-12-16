@@ -20,7 +20,7 @@
     "pusher-js": "^8.6.0",
     "tailwindcss": "^4.2.1",
     "typescript": "^5.9.3",
-    "vite": "^8.3.5",
+    "vite": "^8.3.7",
     "vue": "^3.5.43",
     "vue-tsc": "^3.2.5"
   },
