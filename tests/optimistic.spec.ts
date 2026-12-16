@@ -1,4 +1,4 @@
-import test, { expect } from '@playwright/test'
+import test, { expect, Page } from '@playwright/test'
 import { pageLoads } from './support'
 
 test.describe('Optimistic', () => {
@@ -269,5 +269,141 @@ test.describe('Optimistic', () => {
     await page.waitForTimeout(300)
     await expect(page.locator('#likes-count')).toContainText('Likes: 3')
     await expect(page.locator('#foo-value')).toContainText('Foo: bar_updated_twice')
+  })
+})
+
+test.describe('Optimistic updates when navigating to another page', () => {
+  // Holds the item's PATCH request until the returned function is called
+  const holdToggle = async (page: Page, itemId: number) => {
+    let release!: () => void
+    const held = new Promise<void>((resolve) => (release = resolve))
+
+    await page.route(
+      (url) => url.pathname === `/optimistic/projects/items/${itemId}`,
+      async (route) => {
+        await held
+        await route.continue()
+      },
+    )
+
+    return release
+  }
+
+  // Resolves in the request's onFinish with the number of times the optimistic callback ran
+  const toggle = (page: Page, itemId: number, { error }: { error: boolean }) =>
+    page.evaluate(
+      ({ itemId, error }) =>
+        new Promise<number>((resolve) => {
+          let calls = 0
+
+          window.testing.Inertia.optimistic<{ items: { id: number; completed: boolean }[] }>((props) => {
+            calls++
+
+            return {
+              items: props.items.map((item) => (item.id === itemId ? { ...item, completed: !item.completed } : item)),
+            }
+          }).patch(
+            `/optimistic/projects/items/${itemId}?error=${error ? 1 : 0}`,
+            {},
+            { onFinish: () => resolve(calls) },
+          )
+        }),
+      { itemId, error },
+    )
+
+  const navigations = [
+    {
+      name: 'a link',
+      navigate: (page: Page) => page.getByRole('link', { name: 'Project 2' }).click(),
+      url: '/optimistic/projects/2',
+    },
+    {
+      name: 'a preserveUrl visit',
+      navigate: (page: Page) =>
+        page.evaluate(() => window.testing.Inertia.visit('/optimistic/projects/2', { preserveUrl: true })),
+      url: '/optimistic/projects/1',
+    },
+    {
+      name: 'an instant visit',
+      navigate: (page: Page) =>
+        page.evaluate(() =>
+          window.testing.Inertia.visit('/optimistic/projects/2', {
+            component: 'Optimistic/Project',
+            pageProps: { project: { id: 2, name: 'Project 2' }, items: [] },
+          }),
+        ),
+      url: '/optimistic/projects/2',
+    },
+    {
+      name: 'a visit to another query string',
+      navigate: (page: Page) => page.evaluate(() => window.testing.Inertia.visit('/optimistic/projects/1?archived=1')),
+      url: '/optimistic/projects/1?archived=1',
+      heading: 'Project 1',
+      items: ['Archived task'],
+      statuses: ['Completed'],
+    },
+  ]
+
+  for (const {
+    name,
+    navigate,
+    url,
+    heading = 'Project 2',
+    items = ['Plan roadmap'],
+    statuses = ['Open'],
+  } of navigations) {
+    test(`it keeps the props of the page reached by ${name} when the pending optimistic request fails`, async ({
+      page,
+    }) => {
+      await page.goto('/optimistic/projects/1')
+
+      const release = await holdToggle(page, 1)
+      const finished = toggle(page, 1, { error: true })
+
+      await expect(page.locator('.item-status')).toHaveText(['Completed', 'Open'])
+
+      await navigate(page)
+
+      const expectDestination = async () => {
+        await expect(page).toHaveURL(url)
+        await expect(page.locator('h1')).toHaveText(heading)
+        await expect(page.locator('.item-name')).toHaveText(items)
+        await expect(page.locator('.item-status')).toHaveText(statuses)
+      }
+
+      await expectDestination()
+
+      release()
+      await finished
+
+      await expectDestination()
+    })
+  }
+
+  test("it leaves the new page's optimistic update alone when the previous page's request fails", async ({ page }) => {
+    await page.goto('/optimistic/projects/1')
+
+    const releaseFirst = await holdToggle(page, 1)
+    const releaseSecond = await holdToggle(page, 3)
+
+    const firstFinished = toggle(page, 1, { error: true })
+    await expect(page.locator('.item-status')).toHaveText(['Completed', 'Open'])
+
+    await page.getByRole('link', { name: 'Project 2' }).click()
+    await expect(page.locator('h1')).toHaveText('Project 2')
+
+    const secondFinished = toggle(page, 3, { error: true })
+    await expect(page.locator('.item-status')).toHaveText(['Completed'])
+
+    releaseFirst()
+    await firstFinished
+
+    await expect(page.locator('.item-name')).toHaveText(['Plan roadmap'])
+    await expect(page.locator('.item-status')).toHaveText(['Completed'])
+
+    releaseSecond()
+    expect(await secondFinished).toBe(1)
+
+    await expect(page.locator('.item-status')).toHaveText(['Open'])
   })
 })
