@@ -391,19 +391,85 @@ test('it fetches history entries that an earlier version encrypted with a shared
   await expect(page.getByRole('heading', { name: 'Public page' })).toBeVisible()
 })
 
+test('it updates the url when an entry that cannot be decrypted reloads to the page that was written last', async ({
+  page,
+}) => {
+  const visit = (url: string) =>
+    page.evaluate((url) => new Promise((resolve) => window.testing.Inertia.visit(url, { onFinish: resolve })), url)
+
+  await page.goto('/encrypted-history/sign-in')
+  await visit('/encrypted-history/account/a')
+  await visit('/encrypted-history/account/b')
+  await expect(page.getByRole('heading', { name: 'Account b' })).toBeVisible()
+
+  // Logging out clears the history, and both account pages now redirect to the same login page
+  await visit('/encrypted-history/logout')
+  await expect(page.getByRole('heading', { name: 'Logged out' })).toBeVisible()
+
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible()
+  await expect(page).toHaveURL('/encrypted-history/login')
+
+  const reload = page.waitForResponse('/encrypted-history/account/a')
+  await page.goBack()
+  await reload
+  await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible()
+  await expect(page).toHaveURL('/encrypted-history/login')
+
+  // Both entries were rewritten with the new key, so they're restored from history without another request
+  const restoreFromHistory = async (move: () => Promise<unknown>) => {
+    await page.evaluate(() => {
+      ;(window as any).historyRestore = new Promise<string>((resolve) => {
+        const stop = window.testing.Inertia.on('navigate', (event) => {
+          if (event.detail.type === 'history') {
+            stop()
+            resolve(event.detail.page.url)
+          }
+        })
+      })
+    })
+
+    await move()
+
+    return page.evaluate(() => (window as any).historyRestore as Promise<string>)
+  }
+
+  requests.listen(page)
+  await expect(restoreFromHistory(() => page.goForward())).resolves.toContain('/encrypted-history/login')
+  await expect(restoreFromHistory(() => page.goBack())).resolves.toContain('/encrypted-history/login')
+  await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible()
+  expect(requests.requests).toHaveLength(0)
+})
+
 test('will pull from server if history version is different than current version when pressing back', async ({
   page,
 }) => {
+  const rememberedDraft = () =>
+    page.evaluate(() => ({
+      restored: window.testing.Inertia.restore('form'),
+      inHistory: window.history.state?.page?.rememberedState?.form,
+    }))
+
   await page.goto('/history/version/1')
   await page.waitForURL('/history/version/1')
+  await page.evaluate(() => window.testing.Inertia.remember({ draft: 'one' }, 'form'))
+  await expect.poll(rememberedDraft).toEqual({ restored: { draft: 'one' }, inHistory: { draft: 'one' } })
+
   await clickAndWaitForResponse(page, 'Page 2', '/history/version/2')
+  await page.evaluate(() => window.testing.Inertia.remember({ draft: 'two' }, 'form'))
+  await expect.poll(rememberedDraft).toEqual({ restored: { draft: 'two' }, inHistory: { draft: 'two' } })
 
   requests.listen(page)
 
+  const reload = page.waitForResponse('/history/version/1')
   await page.goBack()
+  await reload
   await page.waitForURL('/history/version/1')
   await page.waitForTimeout(200)
   await expect(requests.requests).toHaveLength(1)
+
+  // The reload preserves state, so the draft remembered on the entry we went back to survives it
+  await expect.poll(rememberedDraft).toEqual({ restored: { draft: 'one' }, inHistory: { draft: 'one' } })
 })
 
 test('it keeps the restored page when the back button is pressed while the next page is still loading', async ({

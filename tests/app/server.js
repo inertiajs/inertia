@@ -1317,7 +1317,38 @@ app.get('/encrypted-history/private', (req, res) => {
   })
 })
 
+app.get('/encrypted-history/sign-in', (req, res) => {
+  res.setHeader('Set-Cookie', 'encrypted-history-auth=1; Path=/')
+  inertia.render(req, res, {
+    component: 'EncryptedHistory/Page',
+    props: { title: 'Signed in' },
+    encryptHistory: true,
+  })
+})
+
+// Guests who request an account page are all redirected to the same login page
+app.get('/encrypted-history/account/:page', (req, res) => {
+  if (!/(?:^|;\s*)encrypted-history-auth=1(?:;|$)/.test(req.headers.cookie || '')) {
+    return res.redirect(302, '/encrypted-history/login')
+  }
+
+  inertia.render(req, res, {
+    component: 'EncryptedHistory/Page',
+    props: { title: `Account ${req.params.page}` },
+    encryptHistory: true,
+  })
+})
+
+app.get('/encrypted-history/login', (req, res) => {
+  inertia.render(req, res, {
+    component: 'EncryptedHistory/Page',
+    props: { title: 'Log in' },
+    encryptHistory: true,
+  })
+})
+
 app.get('/encrypted-history/logout', (req, res) => {
+  res.setHeader('Set-Cookie', 'encrypted-history-auth=; Path=/; Max-Age=0')
   inertia.render(req, res, {
     component: 'EncryptedHistory/Page',
     props: { title: 'Logged out' },
