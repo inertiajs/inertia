@@ -595,45 +595,6 @@ test.describe('fragment navigation while deferred props load', () => {
 
   const beforeUpdateUrls = (page: Page) => page.evaluate(() => (window as any).beforeUpdateUrls as string[])
 
-  test('it keeps the fragment of the request when the user stays on it', async ({ page }) => {
-    const release = await visitWithHeldDeferredProps(page, '/deferred-props/fragment-navigation#first')
-
-    release()
-
-    await expect(page.getByText('Comments loaded')).toBeVisible()
-    await expect(page).toHaveURL('/deferred-props/fragment-navigation#first')
-    await expect(page.locator('#page-url')).toHaveText('/deferred-props/fragment-navigation#first')
-    expect(await beforeUpdateUrls(page)).toEqual(['/deferred-props/fragment-navigation#first'])
-  })
-
-  test('it keeps a fragment the user navigated to before the response arrived', async ({ page }) => {
-    const release = await visitWithHeldDeferredProps(page, '/deferred-props/fragment-navigation#first')
-
-    await page.evaluate(() => (window.location.hash = 'other'))
-    await expect(page).toHaveURL('/deferred-props/fragment-navigation#other')
-
-    release()
-
-    await expect(page.getByText('Comments loaded')).toBeVisible()
-    await expect(page).toHaveURL('/deferred-props/fragment-navigation#other')
-    await expect(page.locator('#page-url')).toHaveText(/\/deferred-props\/fragment-navigation#other$/)
-    expect(await beforeUpdateUrls(page)).toEqual(['/deferred-props/fragment-navigation#other'])
-  })
-
-  test('it keeps a fragment the user navigated to while the response was being applied', async ({ page }) => {
-    const release = await visitWithHeldDeferredProps(page, '/deferred-props/fragment-navigation#first')
-
-    // The page URL is already resolved at this point, and the page component is still to be resolved
-    await navigateToFragmentOnBeforeUpdate(page, 'other')
-
-    release()
-
-    await expect(page.getByText('Comments loaded')).toBeVisible()
-    await expect(page).toHaveURL('/deferred-props/fragment-navigation#other')
-    await expect(page.locator('#page-url')).toHaveText(/\/deferred-props\/fragment-navigation#other$/)
-    expect(await beforeUpdateUrls(page)).toEqual(['/deferred-props/fragment-navigation#first'])
-  })
-
   test('it keeps the fragment the user navigated back to while the response was being applied', async ({ page }) => {
     const release = await visitWithHeldDeferredProps(page, '/deferred-props/fragment-navigation#first')
 

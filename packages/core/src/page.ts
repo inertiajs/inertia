@@ -77,14 +77,13 @@ class CurrentPage {
     } = {},
   ): Promise<void> {
     const previousPendingDeferredProps = this.pendingDeferredProps
-    let ownPendingDeferredProps: typeof this.pendingDeferredProps = null
 
     // A client-side visit copies the current page's deferred props, which that
     // page already requested
     const isClientVisitToSamePage = clientSide && this.isTheSame(page) && page.url === this.page.url
 
     if (!isClientVisitToSamePage && Object.keys(page.deferredProps || {}).length) {
-      this.pendingDeferredProps = ownPendingDeferredProps = {
+      this.pendingDeferredProps = {
         deferredProps: page.deferredProps,
         component: page.component,
         url: page.url,
@@ -119,11 +118,6 @@ class CurrentPage {
       }
 
       onCommit()
-
-      // onCommit may finalize the page URL, which our deferred props must still match to be loaded
-      if (ownPendingDeferredProps && this.pendingDeferredProps === ownPendingDeferredProps) {
-        ownPendingDeferredProps.url = page.url
-      }
 
       page.rememberedState ??= {}
 
@@ -258,7 +252,12 @@ class CurrentPage {
   protected pendingDeferredPropsFor(page: Page): Page['deferredProps'] {
     const pending = this.pendingDeferredProps
 
-    if (!pending || pending.component !== page.component || pending.url !== page.url) {
+    // A fragment never reaches the server, and the user may have moved to another one while the page committed
+    if (
+      !pending ||
+      pending.component !== page.component ||
+      !isSameUrlWithoutHash(hrefToUrl(pending.url), hrefToUrl(page.url))
+    ) {
       return undefined
     }
 
