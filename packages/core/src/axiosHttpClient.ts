@@ -140,9 +140,11 @@ export class AxiosHttpClient implements HttpClient {
         headers: headers as Record<string, string>,
         signal: config.signal,
         responseType: 'text',
-        onUploadProgress: config.onUploadProgress
-          ? (event: AxiosProgressEvent) => config.onUploadProgress!(toHttpProgressEvent(event))
-          : undefined,
+        // Safari fails QUERY requests that have an upload listener (WebKit bug 336417)
+        onUploadProgress:
+          config.onUploadProgress && config.method.toLowerCase() !== 'query'
+            ? (event: AxiosProgressEvent) => config.onUploadProgress!(toHttpProgressEvent(event))
+            : undefined,
       })
 
       return {
