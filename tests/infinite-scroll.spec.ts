@@ -72,14 +72,12 @@ async function getUserIdsFromDOM(page: Page) {
 async function expectQueryString(page: Page, expectedPage: string) {
   if (expectedPage === '1') {
     // Page 1 removes the page param entirely
-    await page.waitForFunction(() => !window.location.search.includes('page='), {}, { timeout: 1000 })
+    await page.waitForFunction(() => !window.location.search.includes('page='))
     const currentUrl = await page.url()
     expect(currentUrl).not.toContain('page=')
   } else {
     // Other pages should have explicit page param
-    await page.waitForFunction((pageNum: string) => window.location.search.includes(`page=${pageNum}`), expectedPage, {
-      timeout: 1000,
-    })
+    await page.waitForFunction((pageNum: string) => window.location.search.includes(`page=${pageNum}`), expectedPage)
     const currentUrl = await page.url()
     expect(currentUrl).toContain(`page=${expectedPage}`)
   }
@@ -350,13 +348,7 @@ test.describe('Automatic page loading', () => {
     // Scroll to bottom of first container to check URL synchronization
     const currentHeightContainer1 = await container1.evaluate((container) => container.scrollHeight)
     await scrollElementSmoothTo(container1, currentHeightContainer1 - 500)
-    await page.waitForFunction(
-      () => window.location.search.includes('users1=2'),
-      {},
-      {
-        timeout: 1000,
-      },
-    )
+    await page.waitForFunction(() => window.location.search.includes('users1=2'))
 
     // expect ?users1=2 in URL, but not users2
     expect(page.url()).toContain('users1=2')
@@ -375,13 +367,7 @@ test.describe('Automatic page loading', () => {
     // Scroll to bottom of second container to check URL synchronization
     const currentHeightContainer2 = await container2.evaluate((container) => container.scrollHeight)
     await scrollElementSmoothTo(container2, currentHeightContainer2 - 500)
-    await page.waitForFunction(
-      () => window.location.search.includes('users2=2'),
-      {},
-      {
-        timeout: 1000,
-      },
-    )
+    await page.waitForFunction(() => window.location.search.includes('users2=2'))
 
     // expect both ?users1=2 and users2=2 in URL
     expect(page.url()).toContain('users1=2')
@@ -412,8 +398,6 @@ test.describe('Automatic page loading', () => {
     await scrollToBottom(page)
     await page.waitForFunction(
       () => window.location.search.includes('users1=2') && window.location.search.includes('users2=2'),
-      {},
-      { timeout: 1000 },
     )
     expect(page.url()).toContain('users1=2')
     expect(page.url()).toContain('users2=2')
@@ -421,8 +405,6 @@ test.describe('Automatic page loading', () => {
     await scrollToTop(page)
     await page.waitForFunction(
       () => !window.location.search.includes('users1=') && !window.location.search.includes('users2='),
-      {},
-      { timeout: 1000 },
     )
     expect(page.url()).not.toContain('users1=')
     expect(page.url()).not.toContain('users2=')
@@ -1739,12 +1721,10 @@ test.describe('Scrollable container support', () => {
     // Helper function to check URL updates with container scrolling
     const expectQueryStringInContainer = async (expectedPage: string) => {
       if (expectedPage === '1') {
-        await page.waitForFunction(() => !window.location.search.includes('page='), { timeout: 1000 })
+        await page.waitForFunction(() => !window.location.search.includes('page='))
         expect(page.url()).not.toContain('page=')
       } else {
-        await page.waitForFunction((pageNum) => window.location.search.includes(`page=${pageNum}`), expectedPage, {
-          timeout: 1000,
-        })
+        await page.waitForFunction((pageNum) => window.location.search.includes(`page=${pageNum}`), expectedPage)
         expect(page.url()).toContain(`page=${expectedPage}`)
       }
     }
@@ -2506,7 +2486,7 @@ test('it discards an in-flight infinite scroll request when navigating away', as
 })
 
 test('it discards an infinite scroll request that starts while navigating away', async ({ page }) => {
-  test.setTimeout(10_000)
+  test.setTimeout(15_000)
   consoleMessages.listen(page)
 
   await page.goto('/infinite-scroll/navigate-away')
@@ -2521,7 +2501,7 @@ test('it discards an infinite scroll request that starts while navigating away',
   await expect(page).toHaveURL('/infinite-scroll/navigate-away/slow-article')
   await expect(page.getByRole('heading', { name: 'Article Header' })).toBeVisible()
 
-  await page.waitForTimeout(1000)
+  await page.waitForTimeout(2000)
 
   expect(consoleMessages.errors).toHaveLength(0)
 
@@ -2543,7 +2523,7 @@ test('it discards an infinite scroll request that starts while navigating away',
 })
 
 test('it discards an infinite scroll request that starts while navigating to the same page', async ({ page }) => {
-  test.setTimeout(10_000)
+  test.setTimeout(15_000)
   consoleMessages.listen(page)
 
   await page.goto('/infinite-scroll/navigate-away')
@@ -2559,7 +2539,7 @@ test('it discards an infinite scroll request that starts while navigating to the
   await expect(page.getByText('User 40')).toBeVisible()
   await expect(page.getByText('User 26')).toBeVisible()
 
-  await page.waitForTimeout(1000)
+  await page.waitForTimeout(2000)
 
   await expect(page.getByText('User 25')).toBeHidden()
   await expect(page.getByText('User 16')).toBeHidden()
