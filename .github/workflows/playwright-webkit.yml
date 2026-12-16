@@ -7,20 +7,16 @@ permissions:
 jobs:
   test-webkit:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
-    name: WebKit (${{ matrix.adapter }}, ${{ matrix.target.platform }}${{ matrix.target.shards > 1 && format(' - shard {0} of {1}', matrix.target.shard, matrix.target.shards) || '' }})
-    # macOS runs a whole adapter suite in one job, so it needs a longer budget
-    timeout-minutes: ${{ matrix.target.platform == 'macOS' && 30 || 15 }}
-    runs-on: ${{ matrix.target.runner }}
+    name: WebKit (${{ matrix.adapter }})
+    # Each job runs a whole adapter suite, which takes about 15 minutes on macOS
+    timeout-minutes: 30
+    runs-on: macos-15
     strategy:
       fail-fast: false
       matrix:
+        # GitHub runs at most 5 macOS jobs at once across the organization and sometimes fails to
+        # assign one at all, so each adapter gets a single unsharded job instead of several shards.
         adapter: ['vue', 'react', 'svelte']
-        # GitHub runs at most 5 macOS jobs at once across the organization and often fails to assign
-        # one at all, so macOS gets a single job per adapter. Linux WebKit is sharded for fast feedback.
-        target:
-          - { platform: Linux, runner: ubuntu-24.04, shard: 1, shards: 2 }
-          - { platform: Linux, runner: ubuntu-24.04, shard: 2, shards: 2 }
-          - { platform: macOS, runner: macos-15, shard: 1, shards: 1 }
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -54,7 +50,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: playwright-cache
         with:
-          path: ${{ runner.os == 'macOS' && '~/Library/Caches/ms-playwright' || '~/.cache/ms-playwright' }}
+          path: ~/Library/Caches/ms-playwright
           key: playwright-${{ runner.os }}-webkit-${{ steps.playwright-version.outputs.version }}
 
       - name: Install Playwright Browsers
@@ -66,11 +62,11 @@ jobs:
         run: npx playwright install-deps webkit
 
       - name: Run Playwright Tests
-        run: pnpm test:${{ matrix.adapter }} --webkit --shard=${{ matrix.target.shard }}/${{ matrix.target.shards }}
+        run: pnpm test:${{ matrix.adapter }} --webkit
 
       - name: Upload failure screenshots
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-failure-screenshots-${{ matrix.adapter }}-webkit-${{ runner.os }}-shard-${{ matrix.target.shard }}
+          name: playwright-failure-screenshots-${{ matrix.adapter }}-webkit
           path: test-results
