@@ -5,24 +5,16 @@ use App\Events\OrderPushed;
 use App\Events\OrderUpdated;
 use App\Http\Requests\BigIntegerFormRequest;
 use App\Http\Requests\PrecognitionFormRequest;
-use App\Models\ChatMessage;
 use App\Models\Todo;
 use App\Models\User;
 use App\Support\LiveDemo;
 use Illuminate\Foundation\Http\Middleware\HandlePrecognitiveRequests;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
-use Laravel\Ai\Enums\Lab;
-use Laravel\Ai\Messages\Message;
-use Laravel\Ai\Messages\MessageRole;
-use Laravel\Ai\Streaming\Events\TextDelta;
-
-use function Laravel\Ai\agent;
 
 /*
 |--------------------------------------------------------------------------
@@ -211,68 +203,6 @@ Route::get('/async', function () {
         'jonathan' => Cache::get('jonathan', false),
         'taylor' => Cache::get('taylor', false),
         'joe' => Cache::get('joe', false),
-    ]);
-});
-
-Route::post('/messages', function (Request $request) {
-    $data = $request->validate([
-        'message' => ['required', 'string'],
-    ]);
-
-    // Store the new user message
-    $prompt = ChatMessage::create([
-        'type' => 'prompt',
-        'content' => $data['message'],
-    ]);
-
-    /** @var Collection<int, Message> $messages */
-    $messages = ChatMessage::latest('id')
-        ->limit(10)
-        ->get()
-        ->reverse()
-        ->values()
-        ->map(function (ChatMessage $message) use ($prompt) {
-            $content = $message->content;
-
-            if ($message->is($prompt)) {
-                // Tell LLM not to answer too long and don't halucinate
-                $content = "Answer in max. 10 sentences, may be shorter. Code examples allowed when needed. Don't hallucinate, just answer based on the provided context.\n\n".$content;
-            }
-
-            return new Message(
-                $message->type === 'prompt' ? MessageRole::User : MessageRole::Assistant,
-                $content,
-            );
-        });
-
-    $stream = agent(messages: $messages->slice(0, -1))
-        ->stream($messages->last()->content, provider: Lab::Ollama, model: 'gemma3:4b')
-        ->then(function ($response) {
-            if (! blank($response->text)) {
-                ChatMessage::create([
-                    'type' => 'response',
-                    'content' => $response->text,
-                ]);
-            }
-        });
-
-    return response()->stream(function () use ($stream) {
-        foreach ($stream as $event) {
-            if ($event instanceof TextDelta) {
-                yield $event->delta;
-            }
-        }
-    });
-});
-
-Route::get('/chat', function () {
-    if (request()->header('X-Inertia-Partial-Component')) {
-        // Simulate latency for partial reloads
-        usleep(500_000);
-    }
-
-    return inertia('Chat', [
-        'messages' => Inertia::scroll(ChatMessage::latest('id')->cursorPaginate(10)),
     ]);
 });
 
