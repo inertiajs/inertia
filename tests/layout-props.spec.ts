@@ -200,6 +200,6 @@ test.describe('layout props', () => {
 
     await page.getByRole('button', { name: 'Update Title' }).click()
 
-    await expect(page.locator('.app-title')).toHaveText('Updated Title')
+    await expect(page.locator('#app-children .app-title')).toHaveText('Updated Title')
   })
 })
