@@ -1978,6 +1978,18 @@ app.get('/deferred-props/with-query-params', (req, res) => {
   )
 })
 
+app.get('/deferred-props/fragment-navigation', (req, res) => {
+  const partial = !!req.headers['x-inertia-partial-data']
+
+  inertia.render(req, res, {
+    component: 'DeferredProps/FragmentNavigation',
+    props: partial ? { comments: 'Comments loaded' } : {},
+    deferredProps: partial ? {} : { default: ['comments'] },
+    // Stands in for a server that caps the limit in the query string, once it loads the deferred props
+    ...(partial && req.query.limit && { url: '/deferred-props/fragment-navigation?limit=250' }),
+  })
+})
+
 app.get('/deferred-props/rapid-navigation{/:id}', (req, res) => {
   const id = req.params.id || 'none'
   const requestedProps = req.headers['x-inertia-partial-data']

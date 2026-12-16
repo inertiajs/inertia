@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, Page, test } from '@playwright/test'
 import {
   clickAndWaitForResponse,
   consoleMessages,
@@ -556,4 +556,107 @@ test('it restores already-resolved deferred props on a back_forward initial visi
 
   await expect(page.locator('#message')).toContainText('Message loaded!')
   await expect(page.locator('#fallback')).not.toBeVisible()
+})
+
+test.describe('fragment navigation while deferred props load', () => {
+  // Holds the first deferred props request until released, and records the URL each update starts with
+  const visitWithHeldDeferredProps = async (page: Page, url: string) => {
+    let release!: () => void
+    let requested!: () => void
+    const released = new Promise<void>((resolve) => (release = resolve))
+    const sent = new Promise<void>((resolve) => (requested = resolve))
+    let held = false
+
+    await page.route('**/deferred-props/fragment-navigation*', async (route) => {
+      if (held || !route.request().headers()['x-inertia-partial-data']) {
+        return route.continue()
+      }
+
+      held = true
+      requested()
+      await released
+      await route.continue()
+    })
+
+    // Firefox delays the load event until the held request finishes
+    await page.goto(url, { waitUntil: 'commit' })
+    await sent
+
+    await page.evaluate(() => {
+      ;(window as any).beforeUpdateUrls = []
+      window.testing.Inertia.on('beforeUpdate', (event) => (window as any).beforeUpdateUrls.push(event.detail.page.url))
+    })
+
+    return release
+  }
+
+  const navigateToFragmentOnBeforeUpdate = (page: Page, hash: string) =>
+    page.evaluate((hash) => window.testing.Inertia.on('beforeUpdate', () => (window.location.hash = hash)), hash)
+
+  const beforeUpdateUrls = (page: Page) => page.evaluate(() => (window as any).beforeUpdateUrls as string[])
+
+  test('it keeps the fragment the user navigated back to while the response was being applied', async ({ page }) => {
+    const release = await visitWithHeldDeferredProps(page, '/deferred-props/fragment-navigation#first')
+
+    await page.evaluate(() => (window.location.hash = 'other'))
+    await expect(page).toHaveURL('/deferred-props/fragment-navigation#other')
+    await navigateToFragmentOnBeforeUpdate(page, 'first')
+
+    release()
+
+    await expect(page.getByText('Comments loaded')).toBeVisible()
+    await expect(page).toHaveURL('/deferred-props/fragment-navigation#first')
+    await expect(page.locator('#page-url')).toHaveText(/\/deferred-props\/fragment-navigation#first$/)
+    expect(await beforeUpdateUrls(page)).toEqual(['/deferred-props/fragment-navigation#other'])
+  })
+
+  test('it keeps the query string the server returned when the user navigated to another fragment', async ({
+    page,
+  }) => {
+    const release = await visitWithHeldDeferredProps(page, '/deferred-props/fragment-navigation?limit=999#first')
+
+    await page.evaluate(() => (window.location.hash = 'other'))
+    await expect(page).toHaveURL('/deferred-props/fragment-navigation?limit=999#other')
+
+    release()
+
+    await expect(page.getByText('Comments loaded')).toBeVisible()
+    await expect(page).toHaveURL('/deferred-props/fragment-navigation?limit=250#other')
+    await expect(page.locator('#page-url')).toHaveText(/\/deferred-props\/fragment-navigation\?limit=250#other$/)
+    expect(await beforeUpdateUrls(page)).toEqual(['/deferred-props/fragment-navigation?limit=250#other'])
+  })
+
+  test('it keeps the query string the server returned when the user navigated to another fragment while the response was being applied', async ({
+    page,
+  }) => {
+    const release = await visitWithHeldDeferredProps(page, '/deferred-props/fragment-navigation?limit=999#first')
+
+    await navigateToFragmentOnBeforeUpdate(page, 'other')
+
+    release()
+
+    await expect(page.getByText('Comments loaded')).toBeVisible()
+    await expect(page).toHaveURL('/deferred-props/fragment-navigation?limit=250#other')
+    await expect(page.locator('#page-url')).toHaveText(/\/deferred-props\/fragment-navigation\?limit=250#other$/)
+    expect(await beforeUpdateUrls(page)).toEqual(['/deferred-props/fragment-navigation?limit=250'])
+  })
+
+  test('it loads the deferred props of a reload when the user navigated to another fragment while it was being applied', async ({
+    page,
+  }) => {
+    const release = await visitWithHeldDeferredProps(page, '/deferred-props/fragment-navigation#first')
+
+    release()
+    await expect(page.getByText('Comments loaded')).toBeVisible()
+
+    await navigateToFragmentOnBeforeUpdate(page, 'other')
+
+    const deferredRequest = page.waitForRequest((request) => !!request.headers()['x-inertia-partial-data'])
+    await page.evaluate(() => window.testing.Inertia.reload())
+    await deferredRequest
+
+    await expect(page.getByText('Comments loaded')).toBeVisible()
+    await expect(page).toHaveURL('/deferred-props/fragment-navigation#other')
+    await expect(page.locator('#page-url')).toHaveText(/\/deferred-props\/fragment-navigation#other$/)
+  })
 })

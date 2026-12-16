@@ -252,7 +252,12 @@ class CurrentPage {
   protected pendingDeferredPropsFor(page: Page): Page['deferredProps'] {
     const pending = this.pendingDeferredProps
 
-    if (!pending || pending.component !== page.component || pending.url !== page.url) {
+    // A fragment never reaches the server, and the user may have moved to another one while the page committed
+    if (
+      !pending ||
+      pending.component !== page.component ||
+      !isSameUrlWithoutHash(hrefToUrl(pending.url), hrefToUrl(page.url))
+    ) {
       return undefined
     }
 
