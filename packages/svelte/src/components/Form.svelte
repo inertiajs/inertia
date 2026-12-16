@@ -125,7 +125,7 @@
   )
 
   export function getFormData(submitter?: FormSubmitter): FormData {
-    return new FormData(formElement, submitter)
+    return formElement ? new FormData(formElement, submitter) : new FormData()
   }
 
   // Convert the FormData to an object because we can't compare two FormData

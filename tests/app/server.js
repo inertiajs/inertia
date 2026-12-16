@@ -143,6 +143,13 @@ app.get('/ssr/head-title', (req, res) =>
   }),
 )
 
+app.get('/ssr/head-title-encoding', (req, res) =>
+  inertia.renderSSR(req, res, {
+    component: 'SSR/HeadTitleEncoding',
+    props: { titleSuffix: 'R&amp;D' },
+  }),
+)
+
 app.get('/ssr/head-with-xss-title', (req, res) =>
   inertia.renderSSR(req, res, {
     component: 'SSR/HeadWithXssTitle',
@@ -1310,7 +1317,38 @@ app.get('/encrypted-history/private', (req, res) => {
   })
 })
 
+app.get('/encrypted-history/sign-in', (req, res) => {
+  res.setHeader('Set-Cookie', 'encrypted-history-auth=1; Path=/')
+  inertia.render(req, res, {
+    component: 'EncryptedHistory/Page',
+    props: { title: 'Signed in' },
+    encryptHistory: true,
+  })
+})
+
+// Guests who request an account page are all redirected to the same login page
+app.get('/encrypted-history/account/:page', (req, res) => {
+  if (!/(?:^|;\s*)encrypted-history-auth=1(?:;|$)/.test(req.headers.cookie || '')) {
+    return res.redirect(302, '/encrypted-history/login')
+  }
+
+  inertia.render(req, res, {
+    component: 'EncryptedHistory/Page',
+    props: { title: `Account ${req.params.page}` },
+    encryptHistory: true,
+  })
+})
+
+app.get('/encrypted-history/login', (req, res) => {
+  inertia.render(req, res, {
+    component: 'EncryptedHistory/Page',
+    props: { title: 'Log in' },
+    encryptHistory: true,
+  })
+})
+
 app.get('/encrypted-history/logout', (req, res) => {
+  res.setHeader('Set-Cookie', 'encrypted-history-auth=; Path=/; Max-Age=0')
   inertia.render(req, res, {
     component: 'EncryptedHistory/Page',
     props: { title: 'Logged out' },
@@ -4160,6 +4198,38 @@ app.post('/optimistic/rollback/reset', (req, res) => {
   res.redirect(303, '/optimistic/rollback')
 })
 
+const optimisticProjects = {
+  1: [
+    { id: 1, name: 'Write specs', completed: false },
+    { id: 2, name: 'Ship release', completed: false },
+  ],
+  2: [{ id: 3, name: 'Plan roadmap', completed: false }],
+}
+
+app.get('/optimistic/projects/:id', (req, res) =>
+  inertia.render(req, res, {
+    component: 'Optimistic/Project',
+    props: {
+      project: { id: Number(req.params.id), name: `Project ${req.params.id}` },
+      items: req.query.archived
+        ? [{ id: 4, name: 'Archived task', completed: true }]
+        : optimisticProjects[req.params.id],
+    },
+  }),
+)
+
+app.patch('/optimistic/projects/items/:id', (req, res) => {
+  if (req.query.error === '1') {
+    return res.status(500).send('Internal Server Error')
+  }
+
+  const projectId = Object.keys(optimisticProjects).find((id) =>
+    optimisticProjects[id].some((item) => item.id === Number(req.params.id)),
+  )
+
+  res.redirect(303, `/optimistic/projects/${projectId}`)
+})
+
 app.get('/use-page/page1', (req, res) =>
   inertia.render(req, res, {
     component: 'UsePage/Page1',
@@ -4581,6 +4651,21 @@ app.get('/server-head/custom-prop', (req, res) =>
 
 app.get('/head/title-callback', (req, res) =>
   inertia.render(req, res, { component: 'Head/TitleCallback', props: { titleSuffix: 'Account' } }),
+)
+
+app.get('/head/title-callback-encoding', (req, res) =>
+  inertia.render(req, res, { component: 'Head/TitleCallbackEncoding', props: { titleSuffix: 'R&amp;D' } }),
+)
+
+app.get('/server-head/title-callback-encoding', (req, res) =>
+  inertia.render(req, res, {
+    component: 'ServerHead',
+    props: {
+      next: '/server-head',
+      titleSuffix: 'R&amp;D',
+      head: ['<title>Tom &amp; Jerry&#039;s</title>'],
+    },
+  }),
 )
 
 app.get('/head/reactive', (req, res) =>

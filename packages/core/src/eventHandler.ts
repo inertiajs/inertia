@@ -5,7 +5,7 @@ import { history } from './history'
 import { router } from './index'
 import { page as currentPage } from './page'
 import { Scroll } from './scroll'
-import { GlobalEvent, GlobalEventNames, GlobalEventResult, InternalEvent } from './types'
+import { GlobalEvent, GlobalEventNames, GlobalEventResult, InternalEvent, Page } from './types'
 import { hrefToUrl } from './url'
 
 class EventHandler {
@@ -52,10 +52,20 @@ class EventHandler {
     }
   }
 
-  public onMissingHistoryItem() {
+  public onMissingHistoryItem(outdatedPage?: Page) {
     // At this point, the user has probably cleared the state
     // Mark the current page as cleared so that we don't try to write anything to it.
     currentPage.clear()
+
+    // The page we wrote last may belong to another entry. Replace it with the page this entry holds, so the
+    // reload recovers this entry's remembered state. When we couldn't read the entry, forget it, or
+    // replaceState() skips writing the reloaded page when the server returns that same page again.
+    if (outdatedPage) {
+      history.setCurrent(outdatedPage)
+    } else {
+      history.clearCurrent()
+    }
+
     // Fire an event so that that any listeners can handle this situation
     this.fireInternalEvent('missingHistoryItem')
   }
@@ -109,7 +119,7 @@ class EventHandler {
       .decrypt(state.page)
       .then((data) => {
         if (currentPage.get().version !== data.version) {
-          this.onMissingHistoryItem()
+          this.onMissingHistoryItem(data)
           return
         }
 
