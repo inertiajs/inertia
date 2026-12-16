@@ -119,8 +119,8 @@ class CurrentPage {
 
       onCommit()
 
-      // Optimistic updates belong to the page they were made on. The history write below can merge
-      // the new page into the current one, so we compare before it.
+      // Optimistic updates belong to the page they were made on. Client-side and instant visits don't
+      // pass through a response, so we compare here, before the new page is assigned.
       if (!this.isSamePage(page)) {
         this.clearOptimisticState()
       }
@@ -216,10 +216,6 @@ class CurrentPage {
     this.componentId = {}
 
     return this.resolve(page.component, page).then((component) => {
-      if (!this.isSamePage(page)) {
-        this.clearOptimisticState()
-      }
-
       this.cleared = false
       this.assignPage(page)
       history.setCurrent(page)

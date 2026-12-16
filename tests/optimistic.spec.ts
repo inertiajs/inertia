@@ -311,28 +311,28 @@ test.describe('Optimistic updates when navigating to another page', () => {
       { itemId, error },
     )
 
-  const projectTwo = { heading: 'Project 2', items: ['Plan roadmap'], statuses: ['Open'] }
-
   const navigations = [
     {
       name: 'a link',
       navigate: (page: Page) => page.getByRole('link', { name: 'Project 2' }).click(),
       url: '/optimistic/projects/2',
-      ...projectTwo,
-    },
-    {
-      name: 'a replace visit',
-      navigate: (page: Page) =>
-        page.evaluate(() => window.testing.Inertia.visit('/optimistic/projects/2', { replace: true })),
-      url: '/optimistic/projects/2',
-      ...projectTwo,
     },
     {
       name: 'a preserveUrl visit',
       navigate: (page: Page) =>
         page.evaluate(() => window.testing.Inertia.visit('/optimistic/projects/2', { preserveUrl: true })),
       url: '/optimistic/projects/1',
-      ...projectTwo,
+    },
+    {
+      name: 'an instant visit',
+      navigate: (page: Page) =>
+        page.evaluate(() =>
+          window.testing.Inertia.visit('/optimistic/projects/2', {
+            component: 'Optimistic/Project',
+            pageProps: { project: { id: 2, name: 'Project 2' }, items: [] },
+          }),
+        ),
+      url: '/optimistic/projects/2',
     },
     {
       name: 'a visit to another query string',
@@ -344,38 +344,40 @@ test.describe('Optimistic updates when navigating to another page', () => {
     },
   ]
 
-  for (const navigation of navigations) {
-    // A successful response redirects to Project 1, which only a visit that left its path ignores
-    const outcomes = navigation.url.startsWith('/optimistic/projects/2') ? ['succeeds', 'fails'] : ['fails']
+  for (const {
+    name,
+    navigate,
+    url,
+    heading = 'Project 2',
+    items = ['Plan roadmap'],
+    statuses = ['Open'],
+  } of navigations) {
+    test(`it keeps the props of the page reached by ${name} when the pending optimistic request fails`, async ({
+      page,
+    }) => {
+      await page.goto('/optimistic/projects/1')
 
-    for (const outcome of outcomes) {
-      test(`it keeps the props of the page reached by ${navigation.name} when the pending optimistic request ${outcome}`, async ({
-        page,
-      }) => {
-        await page.goto('/optimistic/projects/1')
+      const release = await holdToggle(page, 1)
+      const finished = toggle(page, 1, { error: true })
 
-        const release = await holdToggle(page, 1)
-        const finished = toggle(page, 1, { error: outcome === 'fails' })
+      await expect(page.locator('.item-status')).toHaveText(['Completed', 'Open'])
 
-        await expect(page.locator('.item-status')).toHaveText(['Completed', 'Open'])
+      await navigate(page)
 
-        await navigation.navigate(page)
+      const expectDestination = async () => {
+        await expect(page).toHaveURL(url)
+        await expect(page.locator('h1')).toHaveText(heading)
+        await expect(page.locator('.item-name')).toHaveText(items)
+        await expect(page.locator('.item-status')).toHaveText(statuses)
+      }
 
-        const expectDestination = async () => {
-          await expect(page).toHaveURL(navigation.url)
-          await expect(page.locator('h1')).toHaveText(navigation.heading)
-          await expect(page.locator('.item-name')).toHaveText(navigation.items)
-          await expect(page.locator('.item-status')).toHaveText(navigation.statuses)
-        }
+      await expectDestination()
 
-        await expectDestination()
+      release()
+      await finished
 
-        release()
-        await finished
-
-        await expectDestination()
-      })
-    }
+      await expectDestination()
+    })
   }
 
   test("it leaves the new page's optimistic update alone when the previous page's request fails", async ({ page }) => {

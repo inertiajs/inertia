@@ -860,17 +860,15 @@ export class Router {
 
     const originalOnSuccess = events.onSuccess
     events.onSuccess = (page) => {
-      // Once another page clears the optimistic state, this update no longer takes part in it
-      if (currentPage.hasOptimistic(id)) {
-        shouldRestore = false
-        currentPage.markOptimisticConfirmed(id)
-      }
+      shouldRestore = false
+      currentPage.markOptimisticConfirmed(id)
 
       return originalOnSuccess(page)
     }
 
     const originalOnFinish = events.onFinish
     events.onFinish = (visit) => {
+      // Once another page clears the optimistic state, this update no longer takes part in it
       if (currentPage.hasOptimistic(id)) {
         currentPage.unregisterOptimistic(id)
 
