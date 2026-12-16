@@ -8,6 +8,28 @@ async function clickTogether(page: Page, ...selectors: string[]) {
   }, selectors)
 }
 
+// Records every value #likes-count shows, so short-lived states can't slip between polls
+async function recordLikes(page: Page) {
+  await page.evaluate(() => {
+    const el = document.querySelector('#likes-count')!
+    const history = [el.textContent]
+    ;(window as any).likesHistory = history
+    new MutationObserver(() => {
+      if (history.at(-1) !== el.textContent) {
+        history.push(el.textContent)
+      }
+    }).observe(el, { childList: true, characterData: true, subtree: true })
+  })
+
+  // Values from the first optimistic "Likes: 2" onwards
+  return () =>
+    page.evaluate(() => {
+      const history: string[] = (window as any).likesHistory
+      const start = history.indexOf('Likes: 2')
+      return start === -1 ? [] : history.slice(start)
+    })
+}
+
 test.describe('Optimistic', () => {
   test.describe.configure({ mode: 'serial' })
 
@@ -153,8 +175,7 @@ test.describe('Optimistic', () => {
     await expect(page.locator('#likes-count')).toContainText('Likes: 0')
 
     // Server responds with likes=5 (slow) and likes=3 (fast)
-    await page.locator('#like-controlled-slow-btn').click()
-    await page.locator('#like-controlled-fast-btn').click()
+    await clickTogether(page, '#like-controlled-slow-btn', '#like-controlled-fast-btn')
 
     await expect(page.locator('#likes-count')).toContainText('Likes: 2')
 
@@ -173,15 +194,12 @@ test.describe('Optimistic', () => {
     await page.locator('#reset-likes-btn').click()
     await expect(page.locator('#likes-count')).toContainText('Likes: 0')
 
+    const likesHistory = await recordLikes(page)
     await clickTogether(page, '#like-error-btn', '#like-controlled-slow-btn')
 
-    await expect(page.locator('#likes-count')).toContainText('Likes: 2')
-
     // After the fast error resolves, the failed +1 is removed and the remaining
-    // pending +1 is replayed on the baseline (0), giving 1
-    await expect(page.locator('#likes-count')).toContainText('Likes: 1')
-
-    await expect(page.locator('#likes-count')).toContainText('Likes: 5')
+    // pending +1 is replayed on the baseline (0), giving 1, until the slow response lands
+    await expect.poll(likesHistory).toEqual(['Likes: 2', 'Likes: 1', 'Likes: 5'])
   })
 
   test('it applies the last server response when a newer optimistic request errored first', async ({ page }) => {
@@ -190,17 +208,13 @@ test.describe('Optimistic', () => {
     await page.locator('#reset-likes-btn').click()
     await expect(page.locator('#likes-count')).toContainText('Likes: 0')
 
-    await page.locator('#like-controlled-slow-btn').click()
-    await page.locator('#like-error-btn').click()
+    const likesHistory = await recordLikes(page)
+    await clickTogether(page, '#like-controlled-slow-btn', '#like-error-btn')
 
-    await expect(page.locator('#likes-count')).toContainText('Likes: 2')
-
-    // The newer request errors and rolls back, leaving the older pending +1 replayed
-    await expect(page.locator('#likes-count')).toContainText('Likes: 1')
-
+    // The newer request errors and rolls back, leaving the older pending +1 replayed (1).
     // The newer request never wrote anything, so the older response is still the
-    // freshest server state and should reconcile
-    await expect(page.locator('#likes-count')).toContainText('Likes: 5')
+    // freshest server state and should reconcile (5)
+    await expect.poll(likesHistory).toEqual(['Likes: 2', 'Likes: 1', 'Likes: 5'])
   })
 
   test('it works when submitting to the same URL', async ({ page }) => {
