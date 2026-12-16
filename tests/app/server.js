@@ -2657,16 +2657,18 @@ app.get('/infinite-scroll/navigate-away', (req, res) => {
       scrollProps: { users: scrollProp },
     })
 
+  // The navigation must finish before the infinite scroll response arrives, with enough
+  // time in between for slow CI runners to start scrolling while the navigation is pending
   if (partialReload) {
-    setTimeout(render, 1000)
+    setTimeout(render, 2000)
   } else if (orderByDesc) {
-    setTimeout(render, 500)
+    setTimeout(render, 1000)
   } else {
     render()
   }
 })
 app.get('/infinite-scroll/navigate-away/slow-article', (req, res) =>
-  setTimeout(() => inertia.render(req, res, { component: 'Article', props: {} }), 500),
+  setTimeout(() => inertia.render(req, res, { component: 'Article', props: {} }), 1000),
 )
 app.get('/infinite-scroll/invisible-first-child', (req, res) =>
   renderInfiniteScroll(req, res, 'InfiniteScroll/InvisibleFirstChild'),

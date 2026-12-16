@@ -407,11 +407,11 @@ test('it allows overlapping requests by default', async ({ page }) => {
 
   requests.listen(page)
   requests.listenForFinished(page)
+  requests.listenForFailed(page)
 
-  await page.waitForTimeout(2000)
-
-  await expect(pollRequests().length).toBeGreaterThanOrEqual(3)
-  await expect(pollFinished().length).toBeLessThan(pollRequests().length)
+  // A 600ms request polled every 200ms only has several requests in flight when they overlap
+  await expect.poll(() => pollRequests().length - pollFinished().length - pollFailed().length).toBeGreaterThanOrEqual(2)
+  expect(pollFailed()).toHaveLength(0)
 })
 
 test('it allows overlapping requests with explicit mode: overlap', async ({ page }) => {
@@ -419,11 +419,11 @@ test('it allows overlapping requests with explicit mode: overlap', async ({ page
 
   requests.listen(page)
   requests.listenForFinished(page)
+  requests.listenForFailed(page)
 
-  await page.waitForTimeout(2000)
-
-  await expect(pollRequests().length).toBeGreaterThanOrEqual(3)
-  await expect(pollFinished().length).toBeLessThan(pollRequests().length)
+  // A 600ms request polled every 200ms only has several requests in flight when they overlap
+  await expect.poll(() => pollRequests().length - pollFinished().length - pollFailed().length).toBeGreaterThanOrEqual(2)
+  expect(pollFailed()).toHaveLength(0)
 })
 
 test('it waits for the interval between requests with mode: rest', async ({ page }) => {

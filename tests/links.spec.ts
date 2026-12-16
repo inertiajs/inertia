@@ -662,7 +662,8 @@ test.describe('enabled', () => {
     test.skip(browserName === 'firefox', 'Firefox on Linux auto-adjusts scroll on content change')
 
     consoleMessages.listen(page)
-    await page.getByTestId('preserve-callback').click()
+    // The link sits partly off-screen, and a real click would scroll it into view first
+    await page.getByTestId('preserve-callback').dispatchEvent('click')
 
     await expect(page).toHaveURL('/links/preserve-scroll-page-two?foo=baz')
     await expect(page.getByText('Foo is now baz')).toBeVisible()
