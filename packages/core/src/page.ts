@@ -77,13 +77,14 @@ class CurrentPage {
     } = {},
   ): Promise<void> {
     const previousPendingDeferredProps = this.pendingDeferredProps
+    let ownPendingDeferredProps: typeof this.pendingDeferredProps = null
 
     // A client-side visit copies the current page's deferred props, which that
     // page already requested
     const isClientVisitToSamePage = clientSide && this.isTheSame(page) && page.url === this.page.url
 
     if (!isClientVisitToSamePage && Object.keys(page.deferredProps || {}).length) {
-      this.pendingDeferredProps = {
+      this.pendingDeferredProps = ownPendingDeferredProps = {
         deferredProps: page.deferredProps,
         component: page.component,
         url: page.url,
@@ -118,6 +119,11 @@ class CurrentPage {
       }
 
       onCommit()
+
+      // onCommit may finalize the page URL, which our deferred props must still match to be loaded
+      if (ownPendingDeferredProps && this.pendingDeferredProps === ownPendingDeferredProps) {
+        ownPendingDeferredProps.url = page.url
+      }
 
       page.rememberedState ??= {}
 

@@ -295,8 +295,6 @@ export class Response {
     const responseUrl = hrefToUrl(pageResponse.url)
     const leavesPage = this.requestParams.leavesPage(currentPageUrl, responseUrl)
 
-    const keepsCurrentUrl = this.keepsCurrentUrl(currentPageUrl, responseUrl)
-
     this.requestParams.setPreserveOptions(pageResponse)
 
     const queryMethodData = this.queryMethodData(pageResponse)
@@ -305,7 +303,7 @@ export class Response {
       pageResponse.queryMethodData = queryMethodData
     }
 
-    pageResponse.url = history.preserveUrl || keepsCurrentUrl ? currentPage.get().url : this.pageUrl(pageResponse)
+    pageResponse.url = this.resolvePageUrl(pageResponse, responseUrl)
 
     this.requestParams.all().onBeforeUpdate(pageResponse)
     fireBeforeUpdateEvent(pageResponse)
@@ -322,6 +320,9 @@ export class Response {
       isCancelled: () => this.requestParams.wasCancelledAtAll(),
       onCommit: () => {
         this.pageApplied = true
+
+        // The URL may also change while the page component resolves, right before the page is written to history
+        pageResponse.url = this.resolvePageUrl(pageResponse, responseUrl)
 
         // The page is only left once it's replaced, a dropped visit leaves its requests running
         if (leavesPage) {
@@ -408,8 +409,45 @@ export class Response {
     return reloadsOriginatingPage && urlChangedSince && landsOnCurrentPath
   }
 
-  protected pageUrl(pageResponse: Page) {
-    const responseUrl = hrefToUrl(pageResponse.url)
+  protected resolvePageUrl(pageResponse: Page, responseUrl: URL): string {
+    const currentPageUrl = hrefToUrl(currentPage.get().url)
+
+    if (history.preserveUrl || this.keepsCurrentUrl(currentPageUrl, responseUrl)) {
+      return currentPage.get().url
+    }
+
+    const url = hrefToUrl(this.pageUrl(pageResponse, responseUrl))
+
+    if (this.keepsCurrentFragment(currentPageUrl, responseUrl)) {
+      url.hash = currentPageUrl.hash
+    }
+
+    return url.pathname + url.search + url.hash
+  }
+
+  /**
+   * The user may navigate to another fragment while a reload of the page is in flight. The reload then keeps
+   * that fragment on the URL the server returned, unless the server redirected or returned a fragment itself.
+   */
+  protected keepsCurrentFragment(currentPageUrl: URL, responseUrl: URL): boolean {
+    const visit = this.requestParams.all()
+
+    if (!visit.async || responseUrl.hash) {
+      return false
+    }
+
+    const originatingUrl = hrefToUrl(this.originatingPage.url)
+
+    const reloadsOriginatingPage = isSameUrlWithoutHash(visit.url, originatingUrl)
+    const onlyFragmentChangedSince =
+      isSameUrlWithoutHash(currentPageUrl, originatingUrl) && currentPageUrl.hash !== originatingUrl.hash
+    const landsOnCurrentPath = isSameUrlWithoutQueryOrHash(responseUrl, currentPageUrl)
+
+    return reloadsOriginatingPage && onlyFragmentChangedSince && landsOnCurrentPath
+  }
+
+  protected pageUrl(pageResponse: Page, serverUrl: URL) {
+    const responseUrl = new URL(serverUrl.href)
 
     if (pageResponse.preserveFragment) {
       responseUrl.hash = this.requestParams.all().url.hash
