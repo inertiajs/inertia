@@ -578,7 +578,8 @@ test.describe('fragment navigation while deferred props load', () => {
       await route.continue()
     })
 
-    await page.goto(url)
+    // Firefox delays the load event until the held request finishes
+    await page.goto(url, { waitUntil: 'commit' })
     await sent
 
     await page.evaluate(() => {
