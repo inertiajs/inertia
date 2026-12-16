@@ -143,6 +143,13 @@ app.get('/ssr/head-title', (req, res) =>
   }),
 )
 
+app.get('/ssr/head-title-encoding', (req, res) =>
+  inertia.renderSSR(req, res, {
+    component: 'SSR/HeadTitleEncoding',
+    props: { titleSuffix: 'R&amp;D' },
+  }),
+)
+
 app.get('/ssr/head-with-xss-title', (req, res) =>
   inertia.renderSSR(req, res, {
     component: 'SSR/HeadWithXssTitle',
@@ -4581,6 +4588,21 @@ app.get('/server-head/custom-prop', (req, res) =>
 
 app.get('/head/title-callback', (req, res) =>
   inertia.render(req, res, { component: 'Head/TitleCallback', props: { titleSuffix: 'Account' } }),
+)
+
+app.get('/head/title-callback-encoding', (req, res) =>
+  inertia.render(req, res, { component: 'Head/TitleCallbackEncoding', props: { titleSuffix: 'R&amp;D' } }),
+)
+
+app.get('/server-head/title-callback-encoding', (req, res) =>
+  inertia.render(req, res, {
+    component: 'ServerHead',
+    props: {
+      next: '/server-head',
+      titleSuffix: 'R&amp;D',
+      head: ['<title>Tom &amp; Jerry&#039;s</title>'],
+    },
+  }),
 )
 
 app.get('/head/reactive', (req, res) =>
