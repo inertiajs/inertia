@@ -787,6 +787,21 @@ test.describe('Form Component', () => {
     })
   })
 
+  test('does not throw when setDefaultsOnSuccess runs after the form unmounted by navigating away', async ({
+    page,
+  }) => {
+    consoleMessages.listen(page)
+
+    await page.goto('/form-component/set-defaults-on-success-navigate')
+    await page.getByRole('button', { name: 'Submit' }).click()
+
+    // The response is another page, so the form unmounts before onSuccess runs setDefaultsOnSuccess,
+    // which used to read new FormData(null) and reject
+    await shouldBeDumpPage(page, 'get')
+    await expect(page.locator('form')).toHaveCount(0)
+    expect(consoleMessages.errors).toEqual([])
+  })
+
   test.describe('Methods', () => {
     test.beforeEach(async ({ page }) => {
       await page.goto('/form-component/methods')
