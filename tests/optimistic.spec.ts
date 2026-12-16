@@ -1,5 +1,12 @@
-import test, { expect } from '@playwright/test'
+import test, { expect, Page } from '@playwright/test'
 import { pageLoads } from './support'
+
+// Clicks the buttons in the same tick, so a fast request can't finish before a later click
+async function clickTogether(page: Page, ...selectors: string[]) {
+  await page.evaluate((selectors) => {
+    selectors.forEach((selector) => document.querySelector<HTMLElement>(selector)!.click())
+  }, selectors)
+}
 
 test.describe('Optimistic', () => {
   test.describe.configure({ mode: 'serial' })
@@ -79,8 +86,7 @@ test.describe('Optimistic', () => {
     pageLoads.watch(page)
 
     // Second click cancels first, restoring its state before applying own optimistic update
-    await page.locator('#add-btn').click()
-    await page.locator('#add-btn').click()
+    await clickTogether(page, '#add-btn', '#add-btn')
 
     await expect(page.locator('#todo-list li')).toHaveCount(4)
     await expect(page.locator('#error-count')).toContainText('Error: 2')
@@ -128,8 +134,7 @@ test.describe('Optimistic', () => {
     await expect(page.locator('#likes-count')).toContainText('Likes: 0')
 
     // Server responds with likes=3 (fast) and likes=5 (slow)
-    await page.locator('#like-controlled-fast-btn').click()
-    await page.locator('#like-controlled-slow-btn').click()
+    await clickTogether(page, '#like-controlled-fast-btn', '#like-controlled-slow-btn')
 
     await expect(page.locator('#likes-count')).toContainText('Likes: 2')
 
@@ -168,17 +173,14 @@ test.describe('Optimistic', () => {
     await page.locator('#reset-likes-btn').click()
     await expect(page.locator('#likes-count')).toContainText('Likes: 0')
 
-    await page.locator('#like-error-btn').click()
-    await page.locator('#like-controlled-slow-btn').click()
+    await clickTogether(page, '#like-error-btn', '#like-controlled-slow-btn')
 
     await expect(page.locator('#likes-count')).toContainText('Likes: 2')
 
     // After the fast error resolves, the failed +1 is removed and the remaining
     // pending +1 is replayed on the baseline (0), giving 1
-    await page.waitForTimeout(300)
     await expect(page.locator('#likes-count')).toContainText('Likes: 1')
 
-    await page.waitForTimeout(800)
     await expect(page.locator('#likes-count')).toContainText('Likes: 5')
   })
 
@@ -194,12 +196,10 @@ test.describe('Optimistic', () => {
     await expect(page.locator('#likes-count')).toContainText('Likes: 2')
 
     // The newer request errors and rolls back, leaving the older pending +1 replayed
-    await page.waitForTimeout(300)
     await expect(page.locator('#likes-count')).toContainText('Likes: 1')
 
     // The newer request never wrote anything, so the older response is still the
     // freshest server state and should reconcile
-    await page.waitForTimeout(800)
     await expect(page.locator('#likes-count')).toContainText('Likes: 5')
   })
 
