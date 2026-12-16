@@ -52,16 +52,16 @@ class EventHandler {
     }
   }
 
-  public onMissingHistoryItem(entryPage?: Page) {
+  public onMissingHistoryItem(outdatedPage?: Page) {
     // At this point, the user has probably cleared the state
     // Mark the current page as cleared so that we don't try to write anything to it.
     currentPage.clear()
 
-    // The page we wrote last belongs to another entry. Replace it with the page this entry holds, so the
+    // The page we wrote last may belong to another entry. Replace it with the page this entry holds, so the
     // reload recovers this entry's remembered state. When we couldn't read the entry, forget it, or
     // replaceState() skips writing the reloaded page when the server returns that same page again.
-    if (entryPage) {
-      history.setCurrent(entryPage)
+    if (outdatedPage) {
+      history.setCurrent(outdatedPage)
     } else {
       history.clearCurrent()
     }
