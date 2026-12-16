@@ -849,8 +849,6 @@ export class Router {
       return
     }
 
-    const component = currentPage.get().component
-
     for (const key of changedKeys) {
       currentPage.setBaseline(key, cloneDeep(currentProps[key]))
     }
@@ -862,26 +860,31 @@ export class Router {
 
     const originalOnSuccess = events.onSuccess
     events.onSuccess = (page) => {
-      shouldRestore = false
-      currentPage.markOptimisticConfirmed(id)
+      // Once another page clears the optimistic state, this update no longer takes part in it
+      if (currentPage.hasOptimistic(id)) {
+        shouldRestore = false
+        currentPage.markOptimisticConfirmed(id)
+      }
 
       return originalOnSuccess(page)
     }
 
     const originalOnFinish = events.onFinish
     events.onFinish = (visit) => {
-      currentPage.unregisterOptimistic(id)
+      if (currentPage.hasOptimistic(id)) {
+        currentPage.unregisterOptimistic(id)
 
-      if (shouldRestore && currentPage.get().component === component) {
-        const replayedProps = currentPage.replayOptimistics()
+        if (shouldRestore) {
+          const replayedProps = currentPage.replayOptimistics()
 
-        if (Object.keys(replayedProps).length > 0) {
-          currentPage.setPropsQuietly({ ...currentPage.get().props, ...replayedProps })
+          if (Object.keys(replayedProps).length > 0) {
+            currentPage.setPropsQuietly({ ...currentPage.get().props, ...replayedProps })
+          }
         }
-      }
 
-      if (currentPage.pendingOptimisticCount() === 0) {
-        currentPage.clearOptimisticState()
+        if (currentPage.pendingOptimisticCount() === 0) {
+          currentPage.clearOptimisticState()
+        }
       }
 
       return originalOnFinish(visit)

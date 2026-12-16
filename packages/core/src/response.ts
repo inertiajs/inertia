@@ -277,9 +277,16 @@ export class Response {
 
     this.response = await interceptors.processResponse(this.requestParams.all(), this.response)
 
+    // Decided before the URL may be rewritten below, as the optimistic updates belong to the page the server returned
+    const leavesOptimisticPage = this.leavesOptimisticPage(pageResponse)
+
     this.mergeProps(pageResponse)
     currentPage.mergeOncePropsIntoResponse(pageResponse)
-    this.preserveOptimisticProps(pageResponse)
+
+    if (!leavesOptimisticPage) {
+      this.preserveOptimisticProps(pageResponse)
+    }
+
     this.preserveEqualProps(pageResponse)
 
     await this.setRememberedState(pageResponse)
@@ -322,6 +329,10 @@ export class Response {
       isCancelled: () => this.requestParams.wasCancelledAtAll(),
       onCommit: () => {
         this.pageApplied = true
+
+        if (leavesOptimisticPage) {
+          currentPage.clearOptimisticState()
+        }
 
         // The page is only left once it's replaced, a dropped visit leaves its requests running
         if (leavesPage) {
@@ -418,6 +429,17 @@ export class Response {
     }
 
     return responseUrl.pathname + responseUrl.search + responseUrl.hash
+  }
+
+  /**
+   * A full visit to another URL, even one that only changes the query string, loads another page's data.
+   * An async or partial response for the same path refreshes the current page instead.
+   */
+  protected leavesOptimisticPage(pageResponse: Page): boolean {
+    const currentPageUrl = hrefToUrl(currentPage.get().url)
+    const responseUrl = hrefToUrl(pageResponse.url)
+
+    return !currentPage.isSamePage(pageResponse) || this.requestParams.leavesPage(currentPageUrl, responseUrl)
   }
 
   protected preserveOptimisticProps(pageResponse: Page): void {

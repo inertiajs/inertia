@@ -4167,6 +4167,38 @@ app.post('/optimistic/rollback/reset', (req, res) => {
   res.redirect(303, '/optimistic/rollback')
 })
 
+const optimisticProjects = {
+  1: [
+    { id: 1, name: 'Write specs', completed: false },
+    { id: 2, name: 'Ship release', completed: false },
+  ],
+  2: [{ id: 3, name: 'Plan roadmap', completed: false }],
+}
+
+app.get('/optimistic/projects/:id', (req, res) =>
+  inertia.render(req, res, {
+    component: 'Optimistic/Project',
+    props: {
+      project: { id: Number(req.params.id), name: `Project ${req.params.id}` },
+      items: req.query.archived
+        ? [{ id: 4, name: 'Archived task', completed: true }]
+        : optimisticProjects[req.params.id],
+    },
+  }),
+)
+
+app.patch('/optimistic/projects/items/:id', (req, res) => {
+  if (req.query.error === '1') {
+    return res.status(500).send('Internal Server Error')
+  }
+
+  const projectId = Object.keys(optimisticProjects).find((id) =>
+    optimisticProjects[id].some((item) => item.id === Number(req.params.id)),
+  )
+
+  res.redirect(303, `/optimistic/projects/${projectId}`)
+})
+
 app.get('/use-page/page1', (req, res) =>
   inertia.render(req, res, {
     component: 'UsePage/Page1',
