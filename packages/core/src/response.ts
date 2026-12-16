@@ -277,13 +277,13 @@ export class Response {
 
     this.response = await interceptors.processResponse(this.requestParams.all(), this.response)
 
-    // Decided before the URL may be rewritten below, as the optimistic updates belong to the page the server returned
-    const leavesOptimisticPage = this.leavesOptimisticPage(pageResponse)
+    // Decided before the URL may be rewritten below, which would make a preserveUrl response look like the current page
+    const isForCurrentPage = this.isForCurrentPage(pageResponse)
 
     this.mergeProps(pageResponse)
     currentPage.mergeOncePropsIntoResponse(pageResponse)
 
-    if (!leavesOptimisticPage) {
+    if (isForCurrentPage) {
       this.preserveOptimisticProps(pageResponse)
     }
 
@@ -330,7 +330,7 @@ export class Response {
       onCommit: () => {
         this.pageApplied = true
 
-        if (leavesOptimisticPage) {
+        if (!isForCurrentPage) {
           currentPage.clearOptimisticState()
         }
 
@@ -432,15 +432,15 @@ export class Response {
   }
 
   /**
-   * A full visit to another URL, even one that only changes the query string, loads another page's data.
-   * An async or partial response for the same path refreshes the current page instead.
+   * An async or partial response for the same path refreshes the current page. A full visit to another URL,
+   * even one that only changes the query string, loads another page's data.
    */
-  protected leavesOptimisticPage(pageResponse: Page): boolean {
+  protected isForCurrentPage(pageResponse: Page): boolean {
     const currentPageUrl = hrefToUrl(currentPage.get().url)
     const responseUrl = hrefToUrl(pageResponse.url)
 
     return (
-      !currentPage.isSameComponentAndPath(pageResponse) || this.requestParams.leavesPage(currentPageUrl, responseUrl)
+      currentPage.isSameComponentAndPath(pageResponse) && !this.requestParams.leavesPage(currentPageUrl, responseUrl)
     )
   }
 
