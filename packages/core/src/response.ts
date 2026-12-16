@@ -439,7 +439,9 @@ export class Response {
     const currentPageUrl = hrefToUrl(currentPage.get().url)
     const responseUrl = hrefToUrl(pageResponse.url)
 
-    return !currentPage.isSamePage(pageResponse) || this.requestParams.leavesPage(currentPageUrl, responseUrl)
+    return (
+      !currentPage.isSameComponentAndPath(pageResponse) || this.requestParams.leavesPage(currentPageUrl, responseUrl)
+    )
   }
 
   protected preserveOptimisticProps(pageResponse: Page): void {

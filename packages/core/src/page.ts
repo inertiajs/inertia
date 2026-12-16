@@ -121,7 +121,7 @@ class CurrentPage {
 
       // Optimistic updates belong to the page they were made on. Client-side and instant visits don't
       // pass through a response, so we compare here, before the new page is assigned.
-      if (!this.isSamePage(page)) {
+      if (!this.isSameComponentAndPath(page)) {
         this.clearOptimisticState()
       }
 
@@ -423,7 +423,7 @@ class CurrentPage {
     return this.page.component === page.component
   }
 
-  public isSamePage(page: Page): boolean {
+  public isSameComponentAndPath(page: Page): boolean {
     return this.isTheSame(page) && isSameUrlWithoutQueryOrHash(hrefToUrl(this.page.url), hrefToUrl(page.url))
   }
 
