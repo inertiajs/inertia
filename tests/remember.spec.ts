@@ -1,4 +1,4 @@
-import test, { expect } from '@playwright/test'
+import test, { expect, type Page } from '@playwright/test'
 import { scrollElementTo, shouldBeDumpPage } from './support'
 
 test.describe('Remember (local state caching)', () => {
@@ -461,6 +461,59 @@ test.describe('Remember (local state caching)', () => {
 
       await expect(page.locator('#username')).toHaveValue('A')
       await expect(page.locator('#password')).toHaveValue('')
+    })
+  })
+
+  test.describe('same-page visits', () => {
+    const rememberWhileComponentResolves = async (page: Page, visit: Promise<unknown>) => {
+      await page.waitForFunction(() => window.releaseHeldComponent !== undefined)
+
+      await page.fill('#name', 'A')
+      await expect.poll(() => page.evaluate(() => window.testing.Inertia.restore('form'))).toEqual({ name: 'A' })
+
+      await page.evaluate(() => window.releaseHeldComponent!())
+      await visit
+    }
+
+    test.beforeEach(async ({ page }) => {
+      await page.goto('remember/same-page-visit')
+      await page.evaluate(() => (window.holdNextComponent = true))
+    })
+
+    test('it keeps state remembered while a client-side visit resolves its component', async ({ page }) => {
+      const visit = page.evaluate(() =>
+        window.testing.Inertia.replace({ url: '/remember/same-page-visit?tab=2', preserveState: true }),
+      )
+      await rememberWhileComponentResolves(page, visit)
+
+      await page.getByRole('link', { name: 'Navigate away' }).click()
+      await shouldBeDumpPage(page, 'get')
+      await page.goBack()
+
+      await expect(page).toHaveURL('remember/same-page-visit?tab=2')
+      await expect(page.locator('#name')).toHaveValue('A')
+    })
+
+    test('it keeps state remembered while a reload resolves its component', async ({ page }) => {
+      const visit = page.evaluate(() => new Promise((resolve) => window.testing.Inertia.reload({ onFinish: resolve })))
+      await rememberWhileComponentResolves(page, visit)
+
+      await page.getByRole('link', { name: 'Navigate away' }).click()
+      await shouldBeDumpPage(page, 'get')
+      await page.goBack()
+
+      await expect(page).toHaveURL('remember/same-page-visit')
+      await expect(page.locator('#name')).toHaveValue('A')
+    })
+
+    test('it does not keep remembered state on a same-page visit that does not preserve state', async ({ page }) => {
+      const visit = page.evaluate(
+        () =>
+          new Promise((resolve) => window.testing.Inertia.visit('/remember/same-page-visit', { onFinish: resolve })),
+      )
+      await rememberWhileComponentResolves(page, visit)
+
+      await expect(page.locator('#name')).toHaveValue('')
     })
   })
 

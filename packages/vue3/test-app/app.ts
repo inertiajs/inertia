@@ -48,6 +48,12 @@ createInertiaApp({
       await new Promise((resolve) => (window.releaseHeldComponent = () => resolve(null)))
     }
 
+    if (window.holdNextComponent) {
+      // Held like a slow lazy chunk, so the current page can change while a visit is still resolving its component
+      window.holdNextComponent = false
+      await new Promise((resolve) => (window.releaseHeldComponent = () => resolve(null)))
+    }
+
     return pages[`./Pages/${name}.vue`]
   },
   setup({ el, App, props, plugin }) {
