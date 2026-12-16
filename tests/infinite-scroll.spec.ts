@@ -345,9 +345,10 @@ test.describe('Automatic page loading', () => {
     await expect(container2.getByText('User 15')).toBeVisible()
     await expect(container2.getByText('User 16')).toBeHidden()
 
-    // Scroll to bottom of first container to check URL synchronization
+    // Scroll into page 2 to check URL synchronization. Stay well clear of the end trigger: stopping
+    // 500px from the bottom left only ~70px of slack and occasionally loaded page 3 on slow runners.
     const currentHeightContainer1 = await container1.evaluate((container) => container.scrollHeight)
-    await scrollElementSmoothTo(container1, currentHeightContainer1 - 500)
+    await scrollElementSmoothTo(container1, currentHeightContainer1 - 1000)
     await page.waitForFunction(() => window.location.search.includes('users1=2'))
 
     // expect ?users1=2 in URL, but not users2
@@ -364,9 +365,9 @@ test.describe('Automatic page loading', () => {
     await expect(container2.getByText('User 30')).toBeVisible()
     await expect(container2.getByText('User 31')).toBeHidden()
 
-    // Scroll to bottom of second container to check URL synchronization
+    // Scroll into page 2 of the second container to check URL synchronization
     const currentHeightContainer2 = await container2.evaluate((container) => container.scrollHeight)
-    await scrollElementSmoothTo(container2, currentHeightContainer2 - 500)
+    await scrollElementSmoothTo(container2, currentHeightContainer2 - 1000)
     await page.waitForFunction(() => window.location.search.includes('users2=2'))
 
     // expect both ?users1=2 and users2=2 in URL
