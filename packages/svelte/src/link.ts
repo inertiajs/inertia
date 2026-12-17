@@ -66,17 +66,17 @@ function link(
   let baseParams: VisitOptions
   let visitParams: VisitOptions
 
-  // Svelte only calls "update" when the action's parameters change, and it calls it before it
-  // writes the element's new attributes. So a link whose href attribute changes while it stays
-  // mounted (such as a <Link> in a persistent layout) is resolved again once the attribute changes.
+  // Svelte doesn't call "update" when only the href attribute changes (<a {href} use:inertia>), and when it
+  // does, it calls it before writing the new attributes, which would overwrite the resolved href (with data
+  // merged in). So the link is resolved again whenever the attribute changes.
   let currentParams = initialParams
   let resolvedHref: string | null = null
   const hrefObserver =
-    typeof MutationObserver === 'undefined'
+    node.tagName !== 'A' || typeof MutationObserver === 'undefined'
       ? null
       : new MutationObserver(() => {
           if (node.getAttribute('href') !== resolvedHref) {
-            follow(currentParams)
+            updateAndTrackHref(currentParams)
           }
         })
 
@@ -301,7 +301,7 @@ function link(
     })
   }
 
-  function follow(params: ActionParameters = {}) {
+  function updateAndTrackHref(params: ActionParameters = {}) {
     currentParams = params
     update(params)
     // The href this action wrote to the element, so its own write doesn't resolve the link again
@@ -314,7 +314,7 @@ function link(
     hrefObserver?.disconnect()
   }
 
-  follow(initialParams)
+  updateAndTrackHref(initialParams)
   hrefObserver?.observe(node, { attributes: true, attributeFilter: ['href'] })
 
   // TODO: Confirm is this needs to rerun when "prefetchModes" changes
@@ -322,7 +322,7 @@ function link(
     prefetch()
   }
 
-  return { update: follow, destroy }
+  return { update: updateAndTrackHref, destroy }
 }
 
 export default link
