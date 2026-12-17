@@ -50,8 +50,8 @@
     }
 
     for (const [name, value] of Object.entries(props)) {
-      // A kept reference is written again if the proxy was changed locally since core sent it
-      if (!(name in previous) || previous[name] !== value || !isEqual($state.snapshot(pageProps[name]), value)) {
+      // Local edits don't write through to core's object, so a kept reference may differ from the proxy
+      if (previous[name] !== value || !isEqual(pageProps[name], value)) {
         pageProps[name] = value
       }
     }
@@ -174,31 +174,17 @@
       : child
   }
 
-  let layoutPropsCache: {
-    component: unknown
-    source: PageProps
-    keys: string
-    extra: Record<string, unknown>
-    props: PageProps
-  }[] = []
+  let layoutPropsCache: { pageProps: PageProps; keys: string; extra: PageProps; props: PageProps }[] = []
 
-  // Same props object while the layout's own props are unchanged; page props are read through getters
-  function layoutProps(
-    index: number,
-    component: unknown,
-    pageProps: PageProps,
-    extra: Record<string, unknown>,
-  ): PageProps {
-    const keys = Object.keys(pageProps).join('\0')
+  // Reused while the prop names and the layout's own props are unchanged, page props are read through getters
+  function layoutProps(index: number, pageProps: PageProps, extra: PageProps): PageProps {
+    const keys = JSON.stringify([Object.keys(pageProps), Object.keys(extra)])
     const cached = layoutPropsCache[index]
 
     if (
-      cached &&
-      cached.component === component &&
-      cached.source === pageProps &&
+      cached?.pageProps === pageProps &&
       cached.keys === keys &&
-      Object.keys(extra).length === Object.keys(cached.extra).length &&
-      Object.entries(extra).every(([name, value]) => name in cached.extra && cached.extra[name] === value)
+      Object.keys(extra).every((name) => cached.extra[name] === extra[name])
     ) {
       return cached.props
     }
@@ -212,7 +198,7 @@
     }
 
     Object.assign(props, extra)
-    layoutPropsCache[index] = { component, source: pageProps, keys, extra, props }
+    layoutPropsCache[index] = { pageProps, keys, extra, props }
 
     return props
   }
@@ -242,7 +228,7 @@
         return {
           ...h(
             layout.component,
-            layoutProps(index, layout.component, pageProps, {
+            layoutProps(index, pageProps, {
               ...layout.props,
               ...dynamicProps.shared,
               ...(layout.name ? dynamicProps.named[layout.name] || {} : {}),
