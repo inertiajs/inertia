@@ -9,6 +9,7 @@ import {
   isUrlMethodPair,
   mergeDataIntoQueryString,
   Method,
+  observeFormChanges,
   resetFormFields,
   resolveUrlMethodPairComponent,
   UseFormUtils,
@@ -153,15 +154,15 @@ const Form = forwardRef<FormComponentRef, FormProps>(
       )
     }
 
-    const updateDirtyState = (event: Event) => {
-      if (event.type === 'reset' && (event as CustomEvent).detail?.[FormComponentResetSymbol]) {
+    const updateDirtyState = (event?: Event) => {
+      const isReset = event?.type === 'reset'
+
+      if (isReset && (event as CustomEvent).detail?.[FormComponentResetSymbol]) {
         // When the form is reset programmatically, prevent native reset behavior
         event.preventDefault()
       }
 
-      deferStateUpdate(() =>
-        setIsDirty(event.type === 'reset' ? false : !isEqual(getData(), formDataToObject(defaultData.current))),
-      )
+      deferStateUpdate(() => setIsDirty(isReset ? false : !isEqual(getData(), formDataToObject(defaultData.current))))
     }
 
     const clearErrors = (...names: string[]) => {
@@ -171,16 +172,20 @@ const Form = forwardRef<FormComponentRef, FormProps>(
     }
 
     useEffect(() => {
+      const element = formElement.current!
       defaultData.current = getFormData()
 
       form.setDefaults(getData())
 
       const formEvents: Array<keyof HTMLElementEventMap> = ['input', 'change', 'reset']
 
-      formEvents.forEach((e) => formElement.current!.addEventListener(e, updateDirtyState))
+      formEvents.forEach((e) => element.addEventListener(e, updateDirtyState))
+
+      const stopObservingChanges = observeFormChanges(element, updateDirtyState)
 
       return () => {
-        formEvents.forEach((e) => formElement.current?.removeEventListener(e, updateDirtyState))
+        stopObservingChanges()
+        formEvents.forEach((e) => element.removeEventListener(e, updateDirtyState))
 
         if (cancelOnUnmountRef.current) {
           form.cancel()

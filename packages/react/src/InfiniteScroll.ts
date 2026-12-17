@@ -116,6 +116,8 @@ const InfiniteScroll = forwardRef<InfiniteScrollRef, ComponentProps>(
 
     const [loadingPrevious, setLoadingPrevious] = useState(false)
     const [loadingNext, setLoadingNext] = useState(false)
+    const [failedPrevious, setFailedPrevious] = useState(false)
+    const [failedNext, setFailedNext] = useState(false)
     const [requestCount, setRequestCount] = useState(0)
     const [hasPreviousPage, setHasPreviousPage] = useState(!!scrollProp?.previousPage)
     const [hasNextPage, setHasNextPage] = useState(!!scrollProp?.nextPage)
@@ -208,29 +210,41 @@ const InfiniteScroll = forwardRef<InfiniteScrollRef, ComponentProps>(
         getScrollableParent: () => scrollableParent,
 
         // Callbacks
-        onBeforePreviousRequest: () => setLoadingPrevious(true),
-        onBeforeNextRequest: () => setLoadingNext(true),
+        onBeforePreviousRequest: () => {
+          setLoadingPrevious(true)
+          setFailedPrevious(false)
+        },
+        onBeforeNextRequest: () => {
+          setLoadingNext(true)
+          setFailedNext(false)
+        },
         // Commit synchronously so the loading indicator is gone before the core restores
         // the scroll position, the page itself is also swapped with flushSync()
-        onCompletePreviousRequest: ({ completed }) => {
+        onCompletePreviousRequest: ({ completed, failed }) => {
           flushSync(() => {
             setLoadingPrevious(false)
+            setFailedPrevious(failed)
 
             if (completed) {
               syncStateFromDataManager()
             }
           })
         },
-        onCompleteNextRequest: ({ completed }) => {
+        onCompleteNextRequest: ({ completed, failed }) => {
           flushSync(() => {
             setLoadingNext(false)
+            setFailedNext(failed)
 
             if (completed) {
               syncStateFromDataManager()
             }
           })
         },
-        onDataReset: syncStateFromDataManager,
+        onDataReset: () => {
+          setFailedPrevious(false)
+          setFailedNext(false)
+          syncStateFromDataManager()
+        },
       })
 
       setInfiniteScroll(infiniteScrollInstance)
@@ -285,16 +299,19 @@ const InfiniteScroll = forwardRef<InfiniteScrollRef, ComponentProps>(
 
     const sharedExposed: Pick<
       InfiniteScrollActionSlotProps,
-      'loadingPrevious' | 'loadingNext' | 'hasPrevious' | 'hasNext'
+      'loadingPrevious' | 'loadingNext' | 'failedPrevious' | 'failedNext' | 'hasPrevious' | 'hasNext'
     > = {
       loadingPrevious,
       loadingNext,
+      failedPrevious,
+      failedNext,
       hasPrevious: hasPreviousPage,
       hasNext: hasNextPage,
     }
 
     const exposedPrevious: InfiniteScrollActionSlotProps = {
       loading: loadingPrevious,
+      failed: failedPrevious,
       fetch: dataManager?.fetchPrevious ?? (() => {}),
       autoMode: headerAutoMode,
       manualMode: !headerAutoMode,
@@ -304,6 +321,7 @@ const InfiniteScroll = forwardRef<InfiniteScrollRef, ComponentProps>(
 
     const exposedNext: InfiniteScrollActionSlotProps = {
       loading: loadingNext,
+      failed: failedNext,
       fetch: dataManager?.fetchNext ?? (() => {}),
       autoMode: footerAutoMode,
       manualMode: !footerAutoMode,
@@ -315,6 +333,9 @@ const InfiniteScroll = forwardRef<InfiniteScrollRef, ComponentProps>(
       loading: loadingPrevious || loadingNext,
       loadingPrevious,
       loadingNext,
+      failed: failedPrevious || failedNext,
+      failedPrevious,
+      failedNext,
     }
 
     const renderElements = []

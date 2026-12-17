@@ -150,6 +150,12 @@ app.get('/ssr/head-title-encoding', (req, res) =>
   }),
 )
 
+app.get('/ssr/head-with-fragment', (req, res) =>
+  inertia.renderSSR(req, res, {
+    component: 'SSR/HeadWithFragment',
+  }),
+)
+
 app.get('/ssr/head-with-xss-title', (req, res) =>
   inertia.renderSSR(req, res, {
     component: 'SSR/HeadWithXssTitle',
@@ -2261,6 +2267,15 @@ app.get('/preserve-equal-props', (req, res) => {
   })
 })
 app.post('/preserve-equal-props/back', (req, res) => res.redirect(303, '/preserve-equal-props'))
+app.get('/preserve-equal-props/reload', (req, res) =>
+  inertia.render(req, res, {
+    component: 'PreserveEqualProps/Reload',
+    props: {
+      file: { url: req.query.file === 'other' ? '/files/other.pdf' : '/files/report.pdf', pages: 3 },
+      tick: Number(req.query.tick ?? 0),
+    },
+  }),
+)
 
 app.all('/sleep', (req, res) => setTimeout(() => res.send(''), 2000))
 app.post('/redirect', (req, res) => res.redirect(303, '/dump/get'))
@@ -2591,6 +2606,9 @@ app.get('/infinite-scroll/unmount-race', (req, res) => renderInfiniteScroll(req,
 app.get('/infinite-scroll/unmount-after-mutation', (req, res) =>
   renderInfiniteScroll(req, res, 'InfiniteScroll/UnmountAfterMutation'),
 )
+app.get('/infinite-scroll/unmount-after-load', (req, res) =>
+  renderInfiniteScroll(req, res, 'InfiniteScroll/UnmountAfterLoad'),
+)
 app.get('/infinite-scroll/trigger-both', (req, res) => renderInfiniteScroll(req, res, 'InfiniteScroll/TriggerBoth'))
 app.get('/infinite-scroll/trigger-end-buffer', (req, res) =>
   renderInfiniteScroll(req, res, 'InfiniteScroll/TriggerEndBuffer'),
@@ -2642,6 +2660,9 @@ app.get('/infinite-scroll/programmatic-ref', (req, res) =>
 app.get('/infinite-scroll/short-content', (req, res) =>
   renderInfiniteScroll(req, res, 'InfiniteScroll/ShortContent', 100, false, 5),
 )
+app.get('/infinite-scroll/failed-request', (req, res) =>
+  renderInfiniteScroll(req, res, 'InfiniteScroll/FailedRequest', 15, false, 5),
+)
 app.get('/infinite-scroll/navigate-away', (req, res) => {
   const page = req.query.page ? parseInt(req.query.page) : 1
   const partialReload = !!req.headers['x-inertia-partial-data']
@@ -2657,16 +2678,18 @@ app.get('/infinite-scroll/navigate-away', (req, res) => {
       scrollProps: { users: scrollProp },
     })
 
+  // The navigation must finish before the infinite scroll response arrives, with enough
+  // time in between for slow CI runners to start scrolling while the navigation is pending
   if (partialReload) {
-    setTimeout(render, 1000)
+    setTimeout(render, 2000)
   } else if (orderByDesc) {
-    setTimeout(render, 500)
+    setTimeout(render, 1000)
   } else {
     render()
   }
 })
 app.get('/infinite-scroll/navigate-away/slow-article', (req, res) =>
-  setTimeout(() => inertia.render(req, res, { component: 'Article', props: {} }), 500),
+  setTimeout(() => inertia.render(req, res, { component: 'Article', props: {} }), 1000),
 )
 app.get('/infinite-scroll/invisible-first-child', (req, res) =>
   renderInfiniteScroll(req, res, 'InfiniteScroll/InvisibleFirstChild'),
