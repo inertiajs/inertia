@@ -1059,12 +1059,18 @@ export interface InfiniteScrollSlotProps {
   loading: boolean
   loadingPrevious: boolean
   loadingNext: boolean
+  failed: boolean
+  failedPrevious: boolean
+  failedNext: boolean
 }
 
 export interface InfiniteScrollActionSlotProps {
   loading: boolean
   loadingPrevious: boolean
   loadingNext: boolean
+  failed: boolean
+  failedPrevious: boolean
+  failedNext: boolean
   fetch: () => void
   autoMode: boolean
   manualMode: boolean
