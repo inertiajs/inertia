@@ -98,6 +98,10 @@ test.describe('link action', () => {
     await page.getByRole('button', { name: 'Change URL' }).click()
     const link = page.getByRole('link', { name: 'The Action Link', exact: true })
     await expect(link).toHaveAttribute('href', /\/dump\/get\?step=two$/)
+    await expect(page.getByRole('link', { name: 'The Action Data Link' })).toHaveAttribute(
+      'href',
+      /\/dump\/get\?step=two&page=2$/,
+    )
     await link.click()
 
     const dump = await shouldBeDumpPage(page, 'get')

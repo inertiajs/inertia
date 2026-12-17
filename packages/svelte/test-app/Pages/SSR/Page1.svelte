@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { inertia, usePage } from '@inertiajs/svelte'
+  import { inertia, Link, usePage } from '@inertiajs/svelte'
 
   interface Props {
     user: { name: string; email: string }
@@ -32,4 +32,5 @@
 
   <a href="/ssr/page2" use:inertia data-testid="navigate-link">Navigate to another page</a>
   <a href="/ssr/when-mounted" use:inertia data-testid="to-when-mounted-link">Navigate to WhenMounted page</a>
+  <Link href="/ssr/page2" data={{ page: 2 }} data-testid="data-link">Navigate with data</Link>
 </div>

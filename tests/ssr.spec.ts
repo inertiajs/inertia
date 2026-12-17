@@ -19,6 +19,7 @@ test.describe('SSR', () => {
       expect(html).toContain('Item 3')
       expect(html).toMatch(/Count:.*42/)
       expect(html).toMatch(/URL:.*\/ssr\/page1/)
+      expect(html).toContain('href="/ssr/page2?page=2"')
     })
 
     test('hydrates correctly after initial SSR load', async ({ page }) => {
