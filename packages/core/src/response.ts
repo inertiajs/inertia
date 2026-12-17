@@ -319,7 +319,7 @@ export class Response {
 
     const visit = this.requestParams.all()
 
-    return currentPage.set(pageResponse, {
+    const applied = await currentPage.set(pageResponse, {
       replace: visit.replace,
       preserveScroll: visit.preserveScroll as boolean,
       preserveState: visit.preserveState as boolean,
@@ -340,6 +340,11 @@ export class Response {
         }
       },
     })
+
+    // Back or Forward dropped the page before it was written to history, so it was never shown
+    if (applied === false) {
+      this.pageApplied = false
+    }
   }
 
   protected queryMethodData(pageResponse: Page): Page['queryMethodData'] {

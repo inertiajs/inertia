@@ -350,7 +350,12 @@ export class Router {
 
     if (visit.component) {
       history.processQueue().then(() => {
-        this.performInstantSwap(visit).then(() => {
+        this.performInstantSwap(visit).then((applied) => {
+          // Back or Forward dropped the placeholder page, so the user has left this visit
+          if (applied === false) {
+            return
+          }
+
           requestParams.preserveScroll = true
           requestParams.preserveState = true
           requestParams.replace = true
@@ -629,7 +634,12 @@ export class Router {
         clientSide: true,
         visitId,
       })
-      .then(() => {
+      .then((applied) => {
+        // Back or Forward dropped the page before it was written to history, so it was never shown
+        if (applied === false) {
+          return
+        }
+
         fireClientVisitEvent(currentPage.get(), { replace, visitId })
 
         const currentFlash = currentPage.get().flash
@@ -655,7 +665,7 @@ export class Router {
       .finally(() => onFinish?.(params))
   }
 
-  protected performInstantSwap(visit: PendingVisit): Promise<void> {
+  protected performInstantSwap(visit: PendingVisit): Promise<boolean | void> {
     const current = currentPage.get()
 
     const sharedProps = Object.fromEntries(
