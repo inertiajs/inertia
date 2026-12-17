@@ -213,9 +213,7 @@ test.describe('Head title escaping', () => {
 })
 
 test.describe('Head children in the SSR output', () => {
-  // Without hydration, the head is exactly what the browser parsed from the SSR HTML.
-  // After hydration, the head manager re-appends Inertia-managed tags that were pushed
-  // out of <head>, which would hide a broken SSR head.
+  // Hydration would re-append the managed tags and hide a broken SSR head
   test.use({ javaScriptEnabled: false })
 
   test.beforeEach(() => {
