@@ -9,6 +9,7 @@ import {
   isUrlMethodPair,
   mergeDataIntoQueryString,
   Method,
+  observeFormMutations,
   resetFormFields,
   resolveUrlMethodPairComponent,
   UseFormUtils,
@@ -181,27 +182,10 @@ const Form = forwardRef<FormComponentRef, FormProps>(
 
       formEvents.forEach((e) => element.addEventListener(e, updateDirtyState))
 
-      // Hidden inputs do not dispatch input or change events when changed or replaced.
-      const hiddenInput = 'input[type="hidden"][name]'
-      const observer = new MutationObserver((mutations) => {
-        const hasHiddenInputChanges = mutations.some(({ type, target, addedNodes, removedNodes }) => {
-          if (type === 'attributes') {
-            return target instanceof HTMLInputElement && target.form === element && target.matches(hiddenInput)
-          }
-
-          return [...addedNodes, ...removedNodes].some(
-            (node) => node instanceof Element && (node.matches(hiddenInput) || node.querySelector(hiddenInput)),
-          )
-        })
-
-        if (hasHiddenInputChanges) {
-          updateDirtyState()
-        }
-      })
-      observer.observe(element, { attributes: true, attributeFilter: ['value'], childList: true, subtree: true })
+      const stopObservingMutations = observeFormMutations(element, updateDirtyState)
 
       return () => {
-        observer.disconnect()
+        stopObservingMutations()
         formEvents.forEach((e) => element.removeEventListener(e, updateDirtyState))
 
         if (cancelOnUnmountRef.current) {
@@ -348,9 +332,11 @@ const Form = forwardRef<FormComponentRef, FormProps>(
         onChange: (event: ChangeEvent<HTMLFormElement>) => {
           props.onChange?.(event)
 
-          // React can detect a checkbox change from a plain click event that does not trigger native input or change.
+          // Libraries like Radix update a checkbox and dispatch a plain click event, which React treats
+          // as a change but which doesn't trigger native input or change events.
           const { nativeEvent } = event
           const { target } = nativeEvent
+
           if (
             nativeEvent.type === 'click' &&
             !(nativeEvent instanceof MouseEvent) &&

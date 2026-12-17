@@ -4,6 +4,7 @@
     FormComponentResetSymbol,
     resetFormFields,
     mergeDataIntoQueryString,
+    observeFormMutations,
     type Errors,
     type FormComponentProps,
     type FormComponentRef,
@@ -139,13 +140,15 @@
     return mergeDataIntoQueryString(_method, _action, getData(submitter), queryStringArrayFormat)
   }
 
-  function updateDirtyState(event: Event) {
-    if (event.type === 'reset' && (event as CustomEvent).detail?.[FormComponentResetSymbol]) {
+  function updateDirtyState(event?: Event) {
+    const isReset = event?.type === 'reset'
+
+    if (isReset && (event as CustomEvent).detail?.[FormComponentResetSymbol]) {
       // When the form is reset programmatically, prevent native reset behavior
       event.preventDefault()
     }
 
-    isDirty = event.type === 'reset' ? false : !isEqual(getData(), formDataToObject(defaultData))
+    isDirty = isReset ? false : !isEqual(getData(), formDataToObject(defaultData))
   }
 
   export function submit(submitter?: FormSubmitter) {
@@ -296,8 +299,10 @@
     // Removing a focused field fires 'change' while the page is being destroyed, and
     // on() runs the handler outside the reactive context so updating isDirty is allowed
     const removeListeners = formEvents.map((e) => on(formElement, e, updateDirtyState))
+    const stopObservingMutations = observeFormMutations(formElement, updateDirtyState)
 
     return () => {
+      stopObservingMutations()
       removeListeners.forEach((removeListener) => removeListener())
 
       if (cancelOnUnmount) {

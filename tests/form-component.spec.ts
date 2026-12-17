@@ -119,6 +119,31 @@ test.describe('Form Component', () => {
     })
   })
 
+  test('it tracks hidden input changes in the dirty state', async ({ page }) => {
+    await page.goto('/form-component/hidden-inputs')
+
+    const toggleToken = page.getByRole('button', { name: 'Toggle token' })
+    const toggleOption = page.getByRole('button', { name: 'Toggle option' })
+    const option = page.locator('input[name="options[]"]')
+    await expect(page.getByText('Form is clean')).toBeVisible()
+
+    await toggleToken.click()
+    await expect(page.locator('#token')).toHaveValue('def456')
+    await expect(page.getByText('Form is dirty')).toBeVisible()
+
+    await toggleToken.click()
+    await expect(page.locator('#token')).toHaveValue('abc123')
+    await expect(page.getByText('Form is clean')).toBeVisible()
+
+    await toggleOption.click()
+    await expect(option).toHaveCount(1)
+    await expect(page.getByText('Form is dirty')).toBeVisible()
+
+    await toggleOption.click()
+    await expect(option).toHaveCount(0)
+    await expect(page.getByText('Form is clean')).toBeVisible()
+  })
+
   test.describe('Headers', () => {
     test.beforeEach(async ({ page }) => {
       pageLoads.watch(page)
@@ -1628,54 +1653,26 @@ test.describe('Form Component', () => {
   test.describe('React', () => {
     test.skip(process.env.PACKAGE !== 'react', 'Skipping React-specific tests')
 
-    test('tracks controlled hidden input values in the dirty state', async ({ page }) => {
-      await page.goto('/form-component/elements')
-
-      const toggle = page.getByRole('button', { name: 'Toggle hidden value' })
-      const token = page.locator('#token')
-      await expect(page.getByText('Form is clean')).toBeVisible()
-
-      await toggle.click()
-      await expect(token).toHaveValue('def456')
-      await expect(page.getByText('Form is dirty')).toBeVisible()
-
-      await toggle.click()
-      await expect(token).toHaveValue('abc123')
-      await expect(page.getByText('Form is clean')).toBeVisible()
-    })
-
-    test('tracks inserted and removed hidden options in the dirty state', async ({ page }) => {
-      await page.goto('/form-component/elements')
-
-      const toggle = page.getByRole('button', { name: 'Toggle hidden option' })
-      await expect(page.getByText('Form is clean')).toBeVisible()
-
-      await toggle.click()
-      await expect(page.locator('input[name="options[]"]')).toHaveCount(1)
-      await expect(page.getByText('Form is dirty')).toBeVisible()
-
-      await toggle.click()
-      await expect(page.locator('input[name="options[]"]')).toHaveCount(0)
-      await expect(page.getByText('Form is clean')).toBeVisible()
-    })
-
-    test('tracks switch click events and calls the consumer change handler', async ({ page }) => {
-      await page.goto('/form-component/elements')
+    test('it tracks checkboxes changed by a synthetic click in the dirty state', async ({ page }) => {
+      await page.goto('/form-component/synthetic-click')
 
       const toggle = page.getByRole('button', { name: 'Toggle switch' })
-      const input = page.locator('#switch-input')
-      const changes = page.locator('#change-count')
+      const changes = page.locator('#changes')
       await expect(page.getByText('Form is clean')).toBeVisible()
 
       await toggle.click()
-      await expect(input).toBeChecked()
+      await expect(page.locator('#switch')).toBeChecked()
       await expect(changes).toHaveText('1')
       await expect(page.getByText('Form is dirty')).toBeVisible()
 
       await toggle.click()
-      await expect(input).not.toBeChecked()
+      await expect(page.locator('#switch')).not.toBeChecked()
       await expect(changes).toHaveText('2')
       await expect(page.getByText('Form is clean')).toBeVisible()
+
+      await page.getByLabel('Newsletter').check()
+      await expect(changes).toHaveText('3')
+      await expect(page.getByText('Form is dirty')).toBeVisible()
     })
 
     test('it preserves the internal state of child components', async ({ page }) => {
