@@ -662,7 +662,8 @@ test.describe('enabled', () => {
     test.skip(browserName === 'firefox', 'Firefox on Linux auto-adjusts scroll on content change')
 
     consoleMessages.listen(page)
-    await page.getByTestId('preserve-callback').click()
+    // The link sits partly off-screen, and a real click would scroll it into view first
+    await page.getByTestId('preserve-callback').dispatchEvent('click')
 
     await expect(page).toHaveURL('/links/preserve-scroll-page-two?foo=baz')
     await expect(page.getByText('Foo is now baz')).toBeVisible()
@@ -881,6 +882,14 @@ test.describe('URL fragment navigation (& automatic scrolling)', () => {
     await page.getByRole('button', { exact: true, name: 'Update scroll positions' }).click()
     await expect(page.getByText('Document scroll position is 0 & 0')).toBeVisible()
   })
+
+  test('scrolls to the fragment element with a non-ASCII id when clicking a plain anchor', async ({ page }) => {
+    await page.getByRole('link', { exact: true, name: 'Non-ASCII fragment anchor' }).click()
+    await expect(page).toHaveURL(`/links/url-fragments#${encodeURIComponent('café')}`)
+    await waitForFragmentScroll(page)
+    await page.getByRole('button', { exact: true, name: 'Update scroll positions' }).click()
+    await expect(page.getByText('Document scroll position is 0 & 0')).not.toBeVisible()
+  })
 })
 
 test.describe('scroll', () => {
@@ -890,6 +899,15 @@ test.describe('scroll', () => {
 
     const scrollTop = await page.evaluate(() => document.documentElement.scrollTop)
     expect(scrollTop).toBeGreaterThan(500)
+  })
+
+  test('scrolls to the fragment with a non-ASCII id on initial page load', async ({ page }) => {
+    await page.goto('/links/url-fragments#café')
+    await expect(page.getByText('This is the element with id')).toHaveCount(2)
+    await waitForFragmentScroll(page)
+
+    const scrollTop = await page.evaluate(() => document.documentElement.scrollTop)
+    expect(scrollTop).toBeGreaterThan(0)
   })
 
   test('does not scroll when clicking the same fragment link', async ({ page }) => {
@@ -1287,6 +1305,33 @@ test.describe('reactivity', () => {
     await expect(link).toHaveAttribute('href', /\/sleep$/)
     await button.click()
     await expect(link).toHaveAttribute('href', /\/something-else$/)
+  })
+
+  test('will render and visit the updated href', async ({ page }) => {
+    await page.goto('/links/href-change')
+
+    await page.getByRole('button', { name: 'Change URL' }).click()
+    await expect(page.getByRole('link', { name: 'The Data Link' })).toHaveAttribute(
+      'href',
+      /\/dump\/get\?step=two&page=2$/,
+    )
+    await page.getByRole('link', { name: 'The Link', exact: true }).click()
+
+    const dump = await shouldBeDumpPage(page, 'get')
+    await expect(dump.query).toEqual({ step: 'two' })
+  })
+
+  test('will prefetch the updated href', async ({ page }) => {
+    await page.goto('/links/href-change')
+
+    await page.getByRole('button', { name: 'Change URL' }).click()
+
+    const prefetchRequest = page.waitForRequest(
+      (request) => request.url().includes('/dump/get') && request.headers().purpose === 'prefetch',
+    )
+    await page.getByRole('link', { name: 'The Prefetch Link' }).hover()
+
+    expect(new URL((await prefetchRequest).url()).searchParams.get('step')).toBe('two')
   })
 
   test('will update the method, href, data, and headers when props are updated', async ({ page }) => {

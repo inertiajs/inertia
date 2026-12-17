@@ -10,6 +10,7 @@ import {
   isUrlMethodPair,
   mergeDataIntoQueryString,
   Method,
+  observeFormChanges,
   resetFormFields,
   resolveUrlMethodPairComponent,
   UseFormUtils,
@@ -219,16 +220,20 @@ const Form = defineComponent({
 
     const defaultData = ref(new FormData())
 
-    const onFormUpdate = (event: Event) => {
-      if (event.type === 'reset' && (event as CustomEvent).detail?.[FormComponentResetSymbol]) {
+    const onFormUpdate = (event?: Event) => {
+      const isReset = event?.type === 'reset'
+
+      if (isReset && (event as CustomEvent).detail?.[FormComponentResetSymbol]) {
         // When the form is reset programmatically, prevent native reset behavior
         event.preventDefault()
       }
 
-      isDirty.value = event.type === 'reset' ? false : !isEqual(getData(), formDataToObject(defaultData.value))
+      isDirty.value = isReset ? false : !isEqual(getData(), formDataToObject(defaultData.value))
     }
 
     const formEvents: Array<keyof HTMLElementEventMap> = ['input', 'change', 'reset']
+
+    let stopObservingChanges: () => void = noop
 
     onMounted(() => {
       defaultData.value = getFormData()
@@ -236,6 +241,8 @@ const Form = defineComponent({
       form.defaults(getData())
 
       formEvents.forEach((e) => formElement.value.addEventListener(e, onFormUpdate))
+
+      stopObservingChanges = observeFormChanges(formElement.value, onFormUpdate)
     })
 
     watch(
@@ -249,6 +256,7 @@ const Form = defineComponent({
     )
 
     onBeforeUnmount(() => {
+      stopObservingChanges()
       formEvents.forEach((e) => formElement.value?.removeEventListener(e, onFormUpdate))
 
       if (props.cancelOnUnmount) {
@@ -256,7 +264,8 @@ const Form = defineComponent({
       }
     })
 
-    const getFormData = (submitter?: FormSubmitter): FormData => new FormData(formElement.value, submitter)
+    const getFormData = (submitter?: FormSubmitter): FormData =>
+      formElement.value ? new FormData(formElement.value, submitter) : new FormData()
 
     // Convert the FormData to an object because we can't compare two FormData
     // instances directly (which is needed for isDirty), mergeDataIntoQueryString()

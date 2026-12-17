@@ -16,7 +16,7 @@
     "laravel-echo": "^2.4.0",
     "nodemon": "^3.1.14",
     "typescript": "^6.0.3",
-    "vite": "^8.3.5"
+    "vite": "^8.3.7"
   },
   "dependencies": {
     "@inertiajs/core": "workspace:*",
