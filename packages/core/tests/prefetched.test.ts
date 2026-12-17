@@ -56,10 +56,10 @@ describe('prefetch cache', () => {
     vi.advanceTimersByTime(1000)
     expect(prefetchedRequests.findCached(params)).not.toBeNull()
 
-    vi.advanceTimersByTime(29 * day)
+    vi.advanceTimersByTime(30 * day - 1001)
     expect(prefetchedRequests.findCached(params)).not.toBeNull()
 
-    vi.advanceTimersByTime(day)
+    vi.advanceTimersByTime(1)
     expect(prefetchedRequests.findCached(params)).toBeNull()
   })
 
