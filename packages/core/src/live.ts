@@ -321,8 +321,10 @@ class Live {
 
     props.forEach((prop) => {
       // A request already claims this prop and read the database after the
-      // broadcast did, so let the reload win and drop the value.
-      const usable = prop in values && !propRefreshes.isRefreshing(prop)
+      // broadcast did, so let the reload win and drop the value. A visit to
+      // another page may redirect back with fresher data, so it claims every
+      // prop the same way.
+      const usable = prop in values && !this.isClaimed(prop)
 
       if (usable) {
         // A value supersedes a reload this prop was still queued for
@@ -444,11 +446,21 @@ class Live {
   }
 
   /**
+   * A request in flight is fetching the prop, or a visit to another page is
+   * out. That visit may redirect back here, and a reload sent beside it would
+   * race its response and consume what the server keeps for the next request
+   * only, such as a flash message.
+   */
+  protected isClaimed(prop: string): boolean {
+    return propRefreshes.isRefreshing(prop) || propRefreshes.isNavigating()
+  }
+
+  /**
    * Null for a prop a request in flight already claims, since reloading it risks
    * overwriting fresher data with an older response.
    */
   protected waitFor(prop: string, now: number): number | null {
-    if (propRefreshes.isRefreshing(prop)) {
+    if (this.isClaimed(prop)) {
       return null
     }
 

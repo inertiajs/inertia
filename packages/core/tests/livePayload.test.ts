@@ -45,6 +45,17 @@ const setup = async (liveProps: Record<string, LiveProp>, page: Partial<Page> = 
   const visit = (only: string[]): ActiveVisit =>
     ({ id: 'refresh', url: new URL('http://localhost/orders'), only, except: [], reset: [] }) as ActiveVisit
 
+  // A form posting to another URL, which may redirect back to this page
+  const submit = {
+    id: 'submit',
+    url: new URL('http://localhost/orders/1/approve'),
+    method: 'post',
+    async: false,
+    only: [],
+    except: [],
+    reset: [],
+  } as unknown as ActiveVisit
+
   // The initial visit swaps and fetches deferred props of its own accord. Let
   // it finish, so everything counted below belongs to the broadcast.
   await settle()
@@ -66,6 +77,8 @@ const setup = async (liveProps: Record<string, LiveProp>, page: Partial<Page> = 
     initiallyReloaded: () => partialData(initialRequests),
     startRefreshing: (only: string[]) => trackPropRefresh(visit(only)),
     stopRefreshing: (only: string[]) => untrackPropRefresh(visit(only)),
+    startSubmitting: () => trackPropRefresh(submit),
+    stopSubmitting: () => untrackPropRefresh(submit),
     navigateTo: (component: string, url: string) => router.push({ component, url, props: { order: 'other page' } }),
     replaceSamePage: () => router.replace({ props: (props) => ({ ...props, unrelated: 'reloaded' }) }),
   }
@@ -132,6 +145,47 @@ describe('live prop payloads', () => {
     expect(live.requests()).toHaveLength(0)
 
     live.stopRefreshing(['order'])
+
+    await live.settle()
+
+    expect(live.reloaded()).toEqual(['order'])
+  })
+
+  it('waits for a visit to another page before it reloads, since the visit may redirect back here', async () => {
+    // `report` is a prop the page never loaded, so the visit must not pull it into the reload
+    const live = await setup({
+      order: listeners(orders, 'OrderUpdated'),
+      report: listeners(orders, 'OrderUpdated'),
+    })
+
+    live.startSubmitting()
+    live.emit(orders, 'OrderUpdated', { order_id: 1 })
+
+    await live.settle()
+
+    expect(live.requests()).toHaveLength(0)
+
+    live.stopSubmitting()
+
+    await live.settle()
+
+    expect(live.reloaded()).toEqual(['order'])
+  })
+
+  it('discards a value that arrives during a visit to another page and reloads the prop after it', async () => {
+    const live = await setup({ order: listeners(orders, 'OrderUpdated') })
+
+    live.startSubmitting()
+    live.emit(orders, 'OrderUpdated', {
+      __inertia: { props: { order: { id: 1, total: '99.00' } } },
+    })
+
+    await live.settle()
+
+    expect(live.props().order).toEqual({ id: 1, total: '1.00' })
+    expect(live.requests()).toHaveLength(0)
+
+    live.stopSubmitting()
 
     await live.settle()
 

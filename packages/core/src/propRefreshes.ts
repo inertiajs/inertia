@@ -4,6 +4,7 @@ import { ActiveVisit, Page } from './types'
 import { isSameUrlWithoutQueryOrHash } from './url'
 
 const activeVisits = new Map<string, RefreshFilter>()
+const navigations = new Set<string>()
 const listeners = new Set<VoidFunction>()
 
 let pendingDeferredProps: RefreshFilter | null = null
@@ -13,8 +14,11 @@ const notify = (): void => {
 }
 
 /**
- * Prefetches and requests aimed at another page are ignored, since neither
- * refreshes the props you're looking at.
+ * Prefetches and async requests aimed at another page are ignored, since
+ * neither refreshes the props you're looking at. A visit to another page that
+ * is not async counts as a navigation instead: it replaces this page or, like a
+ * form that redirects back, refreshes it, and which one is not known until it
+ * lands.
  */
 export const trackPropRefresh = (visit: ActiveVisit): void => {
   if (typeof window === 'undefined' || visit.prefetch) {
@@ -22,6 +26,11 @@ export const trackPropRefresh = (visit: ActiveVisit): void => {
   }
 
   if (!isSameUrlWithoutQueryOrHash(visit.url, window.location)) {
+    if (!visit.async) {
+      navigations.add(visit.id)
+      notify()
+    }
+
     return
   }
 
@@ -65,7 +74,10 @@ export const clearPendingDeferredProps = (): void => {
 }
 
 export const untrackPropRefresh = (visit: ActiveVisit): void => {
-  if (activeVisits.delete(visit.id)) {
+  const tracked = activeVisits.delete(visit.id)
+  const navigated = navigations.delete(visit.id)
+
+  if (tracked || navigated) {
     notify()
   }
 }
@@ -82,6 +94,14 @@ export const propRefreshes = {
     }
 
     return pendingDeferredProps !== null && visitRefreshesProp(pendingDeferredProps, prop)
+  },
+
+  /**
+   * A visit to another page is in flight, so whatever this page shows may be
+   * replaced or refreshed when it lands.
+   */
+  isNavigating(): boolean {
+    return navigations.size > 0
   },
 
   onChange(listener: VoidFunction): VoidFunction {
