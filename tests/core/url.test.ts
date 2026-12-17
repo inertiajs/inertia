@@ -321,6 +321,21 @@ test.describe('url.ts', () => {
         expect(data).toEqual({})
       })
 
+      test('keeps relative paths as written on the server', () => {
+        expect(mergeDataIntoQueryString('get', '../archive', { page: 2 })).toEqual(['../archive?page=2', {}])
+        expect(mergeDataIntoQueryString('get', './edit?tab=1#top', { page: 2 })).toEqual([
+          './edit?tab=1&page=2#top',
+          {},
+        ])
+        expect(mergeDataIntoQueryString('get', 'archive', { page: 2 })).toEqual(['archive?page=2', {}])
+        expect(mergeDataIntoQueryString('get', '../', {})).toEqual(['../', {}])
+      })
+
+      test('keeps an empty href empty on the server', () => {
+        expect(mergeDataIntoQueryString('get', '', {})).toEqual(['', {}])
+        expect(mergeDataIntoQueryString('get', '', { page: 2 })).toEqual(['?page=2', {}])
+      })
+
       test('handles URLs that are only hash fragments', () => {
         const [href, data] = mergeDataIntoQueryString('get', '#section', { param: 'value' })
 
@@ -503,7 +518,7 @@ test.describe('url.ts', () => {
       test('handles a URL that is an empty string', () => {
         const [href, data] = mergeDataIntoQueryString('post', '', { name: 'foo' })
 
-        expect(href).toBe('/')
+        expect(href).toBe('')
         expect(data).toEqual({ name: 'foo' })
       })
     })

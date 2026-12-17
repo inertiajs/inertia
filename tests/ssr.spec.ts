@@ -20,6 +20,7 @@ test.describe('SSR', () => {
       expect(html).toMatch(/Count:.*42/)
       expect(html).toMatch(/URL:.*\/ssr\/page1/)
       expect(html).toContain('href="/ssr/page2?page=2"')
+      expect(html).toContain('href="./page2?page=2"')
     })
 
     test('hydrates correctly after initial SSR load', async ({ page }) => {
@@ -31,6 +32,10 @@ test.describe('SSR', () => {
       await expect(page.getByTestId('user-name')).toHaveText('Name: John Doe')
       await expect(page.getByTestId('count')).toHaveText('Count: 42')
       await expect(page.getByTestId('page-url')).toHaveText('URL: /ssr/page1')
+      await expect(page.getByTestId('relative-data-link')).toHaveJSProperty(
+        'href',
+        new URL('/ssr/page2?page=2', page.url()).href,
+      )
 
       expect(consoleMessages.errors).toHaveLength(0)
     })
