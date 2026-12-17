@@ -33,6 +33,9 @@ export default ({ user, items, count }: { user: { name: string; email: string };
       <Link href="/ssr/page2" data={{ page: 2 }} data-testid="data-link">
         Navigate with data
       </Link>
+      <Link href="./page2" data={{ page: 2 }} data-testid="relative-data-link">
+        Navigate relatively with data
+      </Link>
     </div>
   )
 }

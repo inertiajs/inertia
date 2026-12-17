@@ -33,4 +33,5 @@
   <a href="/ssr/page2" use:inertia data-testid="navigate-link">Navigate to another page</a>
   <a href="/ssr/when-mounted" use:inertia data-testid="to-when-mounted-link">Navigate to WhenMounted page</a>
   <Link href="/ssr/page2" data={{ page: 2 }} data-testid="data-link">Navigate with data</Link>
+  <Link href="./page2" data={{ page: 2 }} data-testid="relative-data-link">Navigate relatively with data</Link>
 </div>
