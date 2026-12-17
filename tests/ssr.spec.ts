@@ -210,6 +210,13 @@ test.describe('Head title escaping', () => {
 
     expect(html).toContain('<title data-inertia="">SSR Head Title | From Props</title>')
   })
+
+  test('it passes the decoded title to titleCallback and escapes its return value during SSR', async ({ page }) => {
+    const response = await page.request.get('/ssr/head-title-encoding?withTitleCallback')
+    const html = await response.text()
+
+    expect(html).toContain('<title data-inertia="">Tom &amp; Jerry&#39;s | R&amp;amp;D</title>')
+  })
 })
 
 test.describe('server head', () => {

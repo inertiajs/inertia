@@ -1,3 +1,4 @@
+import { escape, unescape } from 'es-toolkit/compat'
 import debounce from './debounce'
 import type { HeadManager, HeadManagerOnUpdateCallback, Page, ServerHeadOption } from './types'
 
@@ -141,8 +142,14 @@ export default function createHeadManager(
     commit()
   }
 
+  function resolveTitle(titleHtml: string): string {
+    const title = titleCallback(unescape(titleHtml))
+
+    return escape(title)
+  }
+
   function collect(): Array<string> {
-    const title = titleCallback('')
+    const title = resolveTitle('')
     const serverHead = states[serverHeadProviderId] || []
     const providerHead = Object.keys(states)
       .filter((id) => id !== serverHeadProviderId)
@@ -159,7 +166,7 @@ export default function createHeadManager(
 
       if (element.indexOf('<title ') === 0) {
         const title = element.match(/(<title [^>]+>)(.*?)(<\/title>)/s)
-        carry.title = title ? `${title[1]}${titleCallback(title[2])}${title[3]}` : element
+        carry.title = title ? `${title[1]}${resolveTitle(title[2])}${title[3]}` : element
         return carry
       }
 

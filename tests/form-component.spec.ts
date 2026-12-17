@@ -787,6 +787,21 @@ test.describe('Form Component', () => {
     })
   })
 
+  test('does not throw when setDefaultsOnSuccess runs after the form unmounted by navigating away', async ({
+    page,
+  }) => {
+    consoleMessages.listen(page)
+
+    await page.goto('/form-component/set-defaults-on-success-navigate')
+    await page.getByRole('button', { name: 'Submit' }).click()
+
+    // The response is another page, so the form unmounts before onSuccess runs setDefaultsOnSuccess,
+    // which used to read new FormData(null) and reject
+    await shouldBeDumpPage(page, 'get')
+    await expect(page.locator('form')).toHaveCount(0)
+    expect(consoleMessages.errors).toEqual([])
+  })
+
   test.describe('Methods', () => {
     test.beforeEach(async ({ page }) => {
       await page.goto('/form-component/methods')
@@ -1616,12 +1631,13 @@ test.describe('Form Component', () => {
       await expect(page).toHaveURL('/prefetch/tags/1')
       await expect.poll(() => requests.requests.length).toBeGreaterThanOrEqual(1)
 
-      // Go back and check product page is still cached
+      // Go back and check product page is still cached. The mouse is still over the user link, so
+      // only count product page requests, not a hover prefetch of the user page
       await page.goBack()
       requests.listen(page)
       await page.getByRole('link', { name: 'Product Tagged Page' }).click()
       await expect(page).toHaveURL('/prefetch/tags/2')
-      expect(requests.requests.length).toBe(0)
+      expect(requests.requests.filter((request) => request.url().endsWith('/prefetch/tags/2'))).toHaveLength(0)
     })
   })
 
