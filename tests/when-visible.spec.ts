@@ -81,9 +81,10 @@ test('it will wait to fire the reload until element is visible', async ({ page }
   // Give IntersectionObserver time to process the visibility change
   await page.waitForTimeout(200)
 
+  const sixthResponse = page.waitForResponse('/when-visible?count=1')
   await page.evaluate(() => (window as any).scrollTo(0, 26_000))
   await expect(page.getByText('Count is now 1')).toBeVisible()
-  await page.waitForResponse('/when-visible?count=1')
+  await sixthResponse
   await expect(page.getByText('Count is now 2')).toBeVisible()
 })
 
@@ -95,11 +96,12 @@ test('it will reload again when the prop value is set to undefined (e.g. page re
   await expect(page.getByText('This is lazy loaded data!')).not.toBeVisible()
 
   // Scroll to trigger the WhenVisible component
+  const firstResponse = page.waitForResponse(page.url())
   await page.evaluate(() => (window as any).scrollTo(0, 3000))
   await expect(page.getByText('Loading lazy data...')).toBeVisible()
 
   // Wait for lazy data to load
-  await page.waitForResponse(page.url())
+  await firstResponse
   await expect(page.getByText('Loading lazy data...')).not.toBeVisible()
   await expect(page.getByText('This is lazy loaded data!')).toBeVisible()
 
@@ -113,10 +115,11 @@ test('it will reload again when the prop value is set to undefined (e.g. page re
   await expect(page.getByText('This is lazy loaded data!')).not.toBeVisible()
 
   // Scroll to trigger the WhenVisible component again
+  const secondResponse = page.waitForResponse(page.url())
   await page.evaluate(() => (window as any).scrollTo(0, 3000))
 
   // Wait for lazy data to load again
-  await page.waitForResponse(page.url())
+  await secondResponse
   await expect(page.getByText('Loading lazy data...')).not.toBeVisible()
   await expect(page.getByText('This is lazy loaded data!')).toBeVisible()
 })
@@ -130,11 +133,12 @@ test('it handles array props correctly with router.reload()', async ({ page }) =
   await expect(page.getByText('Second lazy data loaded!')).not.toBeVisible()
 
   // Scroll to trigger the WhenVisible component
+  const firstResponse = page.waitForResponse(page.url())
   await page.evaluate(() => (window as any).scrollTo(0, 3000))
   await expect(page.getByText('Loading array data...')).toBeVisible()
 
   // Wait for array data to load
-  await page.waitForResponse(page.url())
+  await firstResponse
   await expect(page.getByText('Loading array data...')).not.toBeVisible()
   await expect(page.getByText('First lazy data loaded!')).toBeVisible()
   await expect(page.getByText('Second lazy data loaded!')).toBeVisible()
@@ -150,10 +154,11 @@ test('it handles array props correctly with router.reload()', async ({ page }) =
   await expect(page.getByText('Second lazy data loaded!')).not.toBeVisible()
 
   // Scroll to trigger the WhenVisible component again
+  const secondResponse = page.waitForResponse(page.url())
   await page.evaluate(() => (window as any).scrollTo(0, 3000))
 
   // Wait for array data to load again
-  await page.waitForResponse(page.url())
+  await secondResponse
   await expect(page.getByText('Loading array data...')).not.toBeVisible()
   await expect(page.getByText('First lazy data loaded!')).toBeVisible()
   await expect(page.getByText('Second lazy data loaded!')).toBeVisible()
@@ -166,9 +171,10 @@ test('it shows loaded content immediately when data exists from history (back bu
 
   await expect(page.getByText('This is lazy loaded data!')).not.toBeVisible()
 
+  const lazyResponse = page.waitForResponse(page.url())
   await page.evaluate(() => (window as any).scrollTo(0, 2000))
   await expect(page.getByText('Loading lazy data...')).toBeVisible()
-  await page.waitForResponse(page.url())
+  await lazyResponse
   await expect(page.getByText('Loading lazy data...')).not.toBeVisible()
   await expect(page.getByText('This is lazy loaded data!', { exact: true })).toBeVisible()
 
@@ -191,9 +197,10 @@ test('it re-triggers when always prop is set after back button navigation', asyn
   pageLoads.watch(page)
 
   // Scroll to the always component and load data
+  const alwaysResponse = page.waitForResponse(page.url())
   await page.evaluate(() => (window as any).scrollTo(0, 4000))
   await expect(page.getByText('Loading always data...')).toBeVisible()
-  await page.waitForResponse(page.url())
+  await alwaysResponse
   await expect(page.getByText('Always: This is lazy loaded data!')).toBeVisible()
 
   // Navigate away and back
@@ -213,23 +220,25 @@ test('it re-triggers when always prop is set after back button navigation', asyn
   await page.waitForTimeout(200)
 
   // Scroll to trigger the always component again, should re-fetch
-  await page.evaluate(() => (window as any).scrollTo(0, 4000))
-  const response = await page.waitForResponse(
+  const responsePromise = page.waitForResponse(
     (res) =>
       res.url().includes('/when-visible-back-button') &&
       res.request().headers()['x-inertia-partial-data'] !== undefined,
   )
+  await page.evaluate(() => (window as any).scrollTo(0, 4000))
+  const response = await responsePromise
   expect(response.status()).toBe(200)
 })
 
 test('it exposes fetching state to the default slot', async ({ page }) => {
   await page.goto('/when-visible-fetching')
 
+  const firstResponse = page.waitForResponse(page.url())
   await page.evaluate(() => (window as any).scrollTo(0, 5000))
   await expect(page.getByText('Loading lazy data...')).toBeVisible()
   await expect(page.getByText('Lazy data loaded!')).not.toBeVisible()
 
-  await page.waitForResponse(page.url())
+  await firstResponse
   await page.evaluate(() => (window as any).scrollTo(0, 0))
   await page.waitForTimeout(100)
 
@@ -238,11 +247,12 @@ test('it exposes fetching state to the default slot', async ({ page }) => {
   await expect(page.getByText('Fetching in background...')).not.toBeVisible()
 
   // Scroll back to trigger re-fetch, content stays visible while fetching
+  const secondResponse = page.waitForResponse(page.url())
   await page.evaluate(() => (window as any).scrollTo(0, 5000))
   await expect(page.getByText('Lazy data loaded!')).toBeVisible()
   await expect(page.getByText('Fetching in background...')).toBeVisible()
 
-  await page.waitForResponse(page.url())
+  await secondResponse
   await page.evaluate(() => (window as any).scrollTo(0, 0))
   await page.waitForTimeout(100)
   await expect(page.getByText('Lazy data loaded!')).toBeVisible()
@@ -253,30 +263,34 @@ test('it merges data and params props', async ({ page }) => {
   await page.goto('/when-visible-merge-params')
 
   // Using only the data prop works as before
+  const dataOnlyResponse = page.waitForResponse(page.url())
   await page.evaluate(() => (window as any).scrollTo(0, 3000))
   await expect(page.getByText('Loading data only...')).toBeVisible()
-  await page.waitForResponse(page.url())
+  await dataOnlyResponse
   await expect(page.getByText('Data only loaded: Data only success!')).toBeVisible()
 
   // Using both data and params merges them - data sets 'only', params.data becomes query string
+  const mergedResponse = page.waitForResponse((res) => res.url().includes('extra=from-params'))
   await page.evaluate(() => (window as any).scrollTo(0, 8000))
   await expect(page.getByText('Loading merged...')).toBeVisible()
-  await page.waitForResponse((res) => res.url().includes('extra=from-params'))
+  await mergedResponse
   await expect(page.getByText('Merged loaded: Merged success! extra=from-params')).toBeVisible()
 
   // Other params options like preserveUrl are also passed through
+  const mergedWithCallbackResponse = page.waitForResponse((res) => res.url().includes('page=2'))
   await page.evaluate(() => (window as any).scrollTo(0, 13500))
   await expect(page.getByText('Loading merged with callback...')).toBeVisible()
-  await page.waitForResponse((res) => res.url().includes('page=2'))
+  await mergedWithCallbackResponse
   await expect(page.getByText('Merged with callback loaded: Merged with callback success! page=2')).toBeVisible()
 })
 
 test('it does not trigger unneeded requests when params change while visible', async ({ page }) => {
   await page.goto('/when-visible-params-update')
 
+  const initialResponse = page.waitForResponse((res) => res.url().includes('paramValue=initial'))
   await page.evaluate(() => (window as any).scrollTo(0, 3000))
   await expect(page.getByText('Loading lazy data...')).toBeVisible()
-  await page.waitForResponse((res) => res.url().includes('paramValue=initial'))
+  await initialResponse
   await expect(page.getByText('Data loaded: Loaded with paramValue=initial')).toBeVisible()
   await page.waitForTimeout(100)
 

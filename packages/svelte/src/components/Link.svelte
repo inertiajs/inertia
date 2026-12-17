@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { isUrlMethodPair, resolveUrlMethodPairComponent } from '@inertiajs/core'
+  import { isUrlMethodPair, mergeDataIntoQueryString, resolveUrlMethodPairComponent } from '@inertiajs/core'
   import type { LinkComponentBaseProps } from '@inertiajs/core'
   import { inertia } from '../index'
 
@@ -81,6 +81,7 @@
 
   let _method = $derived(isUrlMethodPair(href) ? href.method : method)
   let _href = $derived(isUrlMethodPair(href) ? href.url : href)
+  let url = $derived(mergeDataIntoQueryString(_method, _href, data, queryStringArrayFormat)[0])
   let resolvedComponent = $derived(
     component ? component : instant && isUrlMethodPair(href) ? resolveUrlMethodPairComponent(href) : null,
   )
@@ -88,7 +89,7 @@
   let asProp = $derived(_method !== 'get' ? 'button' : as.toLowerCase())
   let elProps = $derived(
     {
-      a: { href: _href },
+      a: { href: url },
       button: { type: 'button' },
     }[asProp] || {},
   )
@@ -98,7 +99,7 @@
 <svelte:element
   this={asProp}
   use:inertia={{
-    ...(asProp !== 'a' ? { href: _href } : {}),
+    href: _href,
     data,
     method: _method,
     replace,

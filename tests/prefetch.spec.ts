@@ -806,11 +806,13 @@ test.describe('tags', () => {
 
         await page.goBack()
 
+        // The mouse is still over the previously clicked link, which may prefetch it again on
+        // hover, so the checks below only count requests for the page being opened
         await page.waitForLoadState('networkidle')
         requests.listen(page)
         await page.getByRole('link', { name: 'Product Page 3' }).click()
         await isTagsPage(page, 3)
-        expect(requests.requests.length).toBe(0)
+        expect(requests.requests.filter((request) => request.url().endsWith('/prefetch/tags/3'))).toHaveLength(0)
 
         await page.goBack()
 
@@ -818,7 +820,7 @@ test.describe('tags', () => {
         requests.listen(page)
         await page.getByRole('link', { name: 'Untagged Page 6' }).click()
         await isTagsPage(page, 6)
-        expect(requests.requests.length).toBe(0)
+        expect(requests.requests.filter((request) => request.url().endsWith('/prefetch/tags/6'))).toHaveLength(0)
       })
     })
   })

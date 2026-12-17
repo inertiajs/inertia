@@ -662,7 +662,8 @@ test.describe('enabled', () => {
     test.skip(browserName === 'firefox', 'Firefox on Linux auto-adjusts scroll on content change')
 
     consoleMessages.listen(page)
-    await page.getByTestId('preserve-callback').click()
+    // The link sits partly off-screen, and a real click would scroll it into view first
+    await page.getByTestId('preserve-callback').dispatchEvent('click')
 
     await expect(page).toHaveURL('/links/preserve-scroll-page-two?foo=baz')
     await expect(page.getByText('Foo is now baz')).toBeVisible()
@@ -1287,6 +1288,33 @@ test.describe('reactivity', () => {
     await expect(link).toHaveAttribute('href', /\/sleep$/)
     await button.click()
     await expect(link).toHaveAttribute('href', /\/something-else$/)
+  })
+
+  test('will render and visit the updated href', async ({ page }) => {
+    await page.goto('/links/href-change')
+
+    await page.getByRole('button', { name: 'Change URL' }).click()
+    await expect(page.getByRole('link', { name: 'The Data Link' })).toHaveAttribute(
+      'href',
+      /\/dump\/get\?step=two&page=2$/,
+    )
+    await page.getByRole('link', { name: 'The Link', exact: true }).click()
+
+    const dump = await shouldBeDumpPage(page, 'get')
+    await expect(dump.query).toEqual({ step: 'two' })
+  })
+
+  test('will prefetch the updated href', async ({ page }) => {
+    await page.goto('/links/href-change')
+
+    await page.getByRole('button', { name: 'Change URL' }).click()
+
+    const prefetchRequest = page.waitForRequest(
+      (request) => request.url().includes('/dump/get') && request.headers().purpose === 'prefetch',
+    )
+    await page.getByRole('link', { name: 'The Prefetch Link' }).hover()
+
+    expect(new URL((await prefetchRequest).url()).searchParams.get('step')).toBe('two')
   })
 
   test('will update the method, href, data, and headers when props are updated', async ({ page }) => {
