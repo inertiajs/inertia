@@ -21,7 +21,7 @@ import { dirname, posix, resolve } from 'node:path'
 import remapping from '@jridgewell/remapping'
 import { glob } from 'tinyglobby'
 import { normalizePath } from 'vite'
-import type { Plugin, ViteDevServer } from 'vite'
+import type { DevEnvironment, Plugin, ViteDevServer } from 'vite'
 import { defaultFrameworks } from './frameworks/index'
 import { transformPageResolution } from './pagesTransform'
 import { generateMap } from './sourceMap'
@@ -112,11 +112,8 @@ function fileToModuleUrl(file: string, root: string): string {
 }
 
 /**
- * Warm up page component files in the SSR module graph sequentially in the
- * background so first SSR hits don't stall compiling lazy-loaded pages.
- *
- * Pauses between files while a real SSR request is in flight to avoid CPU
- * contention during cold navigation.
+ * Compile page component files for SSR in the background so the first SSR render of each page
+ * is fast. Pages are compiled, never run, so pages that only work in the browser can't fail here.
  */
 async function warmupSSRPageFiles(
   server: ViteDevServer,
@@ -124,26 +121,44 @@ async function warmupSSRPageFiles(
   waitUntilIdle: () => Promise<void>,
   isClosed: () => boolean,
 ): Promise<void> {
-  const files = new Set<string>()
+  const transformed = new Set<string>()
 
   for (const [sourceFile, pageGlobs] of sources) {
-    if (isClosed()) {
-      return
-    }
+    const files = await glob(pageGlobs, { cwd: dirname(sourceFile), absolute: true })
 
-    const matched = await glob(pageGlobs, { cwd: dirname(sourceFile), absolute: true })
-    matched.forEach((file) => files.add(file))
+    for (const file of files) {
+      await waitUntilIdle()
+
+      if (isClosed()) {
+        return
+      }
+
+      await transformWithImports(server.environments.ssr, fileToModuleUrl(file, server.config.root), transformed)
+    }
+  }
+}
+
+/**
+ * Transform a module and everything it imports. Vite does this on its own for the browser, but
+ * not for SSR, where `warmupRequest()` only transforms the module itself.
+ */
+async function transformWithImports(environment: DevEnvironment, url: string, transformed: Set<string>): Promise<void> {
+  if (transformed.has(url)) {
+    return
   }
 
-  for (const file of files) {
-    await waitUntilIdle()
+  transformed.add(url)
 
-    if (isClosed()) {
-      return
-    }
-
-    await server.ssrLoadModule(file).catch(() => {})
+  try {
+    await environment.transformRequest(url)
+  } catch {
+    return
   }
+
+  const module = await environment.moduleGraph.getModuleByUrl(url)
+  const imports = [...(module?.importedModules ?? [])]
+
+  await Promise.all(imports.map((imported) => transformWithImports(environment, imported.url, transformed)))
 }
 
 export default function inertia(options: InertiaPluginOptions = {}): Plugin {
@@ -247,16 +262,20 @@ export default function inertia(options: InertiaPluginOptions = {}): Plugin {
 
       let warmingUp = false
       let closed = false
-      let inFlightRequests = 0
-      const idleResolvers: Array<() => void> = []
+      const inFlightRequests = new Set<Promise<void>>()
 
-      const waitUntilIdle = () =>
-        inFlightRequests === 0 ? Promise.resolve() : new Promise<void>((resolve) => idleResolvers.push(resolve))
-
-      server.httpServer?.once('close', () => {
-        closed = true
-        idleResolvers.splice(0).forEach((resolve) => resolve())
+      const serverClosed = new Promise<void>((resolve) => {
+        server.httpServer?.once('close', () => {
+          closed = true
+          resolve()
+        })
       })
+
+      const waitUntilIdle = async () => {
+        while (inFlightRequests.size > 0 && !closed) {
+          await Promise.race([Promise.allSettled(inFlightRequests), serverClosed])
+        }
+      }
 
       server.middlewares.use(SSR_ENDPOINT, async (req, res, next) => {
         if (req.method !== 'POST') {
@@ -270,16 +289,14 @@ export default function inertia(options: InertiaPluginOptions = {}): Plugin {
           return
         }
 
-        inFlightRequests++
+        const request = handleSSRRequest(server, entry!, req, res, ssr.formatErrors ?? true)
+
+        inFlightRequests.add(request)
 
         try {
-          await handleSSRRequest(server, entry!, req, res, ssr.formatErrors ?? true)
+          await request
         } finally {
-          inFlightRequests--
-
-          if (inFlightRequests === 0) {
-            idleResolvers.splice(0).forEach((resolve) => resolve())
-          }
+          inFlightRequests.delete(request)
         }
       })
 

@@ -282,7 +282,15 @@ export default createInertiaApp({ pages: './NonExistentDir' })`
     expect(warmupRequest).not.toHaveBeenCalled()
   })
 
-  function setupSSRWarmup(onLoad?: (id: string) => Promise<Record<string, unknown>> | Record<string, unknown>) {
+  function setupSSRWarmup({
+    imports = {},
+    transformRequest = async () => {},
+    render = vi.fn(),
+  }: {
+    imports?: Record<string, string[]>
+    transformRequest?: (url: string) => Promise<void>
+    render?: () => Promise<{ head: string[]; body: string }>
+  } = {}) {
     const appFile = join(tmpDir, 'app.ts')
     const appCode = `import { createInertiaApp } from '@inertiajs/vue3'\nexport default createInertiaApp()\n`
     writeFileSync(appFile, appCode)
@@ -296,8 +304,13 @@ export default createInertiaApp({ pages: './NonExistentDir' })`
         transformed = true
         plugin.transform!(appCode, appFile, { ssr: true })
       }
-      return (await onLoad?.(id)) ?? {}
+      return { default: render }
     })
+
+    const ssrTransformRequest = vi.fn(transformRequest)
+    const getModuleByUrl = vi.fn(async (url: string) => ({
+      importedModules: new Set((imports[url] ?? []).map((importedUrl) => ({ url: importedUrl }))),
+    }))
 
     const plugin = inertia({ ssr: appFile })
     plugin.configResolved!({ root: tmpDir, logger: { info: vi.fn(), warn: vi.fn() } } as any)
@@ -305,7 +318,9 @@ export default createInertiaApp({ pages: './NonExistentDir' })`
       warmupRequest: vi.fn(),
       ssrLoadModule,
       ssrFixStacktrace: vi.fn(),
-      environments: { ssr: { moduleGraph: { getModuleById: vi.fn() } } },
+      environments: {
+        ssr: { transformRequest: ssrTransformRequest, moduleGraph: { getModuleById: vi.fn(), getModuleByUrl } },
+      },
       resolvedUrls: { local: ['http://localhost:5173/'], network: [] },
       middlewares: {
         use: vi.fn((_path: string, handler: typeof middleware) => {
@@ -323,33 +338,47 @@ export default createInertiaApp({ pages: './NonExistentDir' })`
       },
     } as any)
 
-    return { appFile, ssrLoadModule, start: () => onListening!(), getMiddleware: () => middleware! }
+    return {
+      appFile,
+      ssrLoadModule,
+      transformRequest: ssrTransformRequest,
+      start: () => onListening!(),
+      getMiddleware: () => middleware!,
+    }
   }
 
-  it('warms up page files in SSR after entry finishes warming up', async () => {
+  it('compiles page files and their imports for SSR without running them', async () => {
     setup()
 
     try {
-      const { appFile, ssrLoadModule, start } = setupSSRWarmup()
+      const { appFile, ssrLoadModule, transformRequest, start } = setupSSRWarmup({
+        imports: {
+          '/Pages/Home.vue': ['/Layouts/Default.vue'],
+          '/Pages/About.vue': ['/Layouts/Default.vue'],
+          '/Layouts/Default.vue': ['/Components/Nav.vue'],
+        },
+        transformRequest: async (url) => {
+          if (url === '/Layouts/Default.vue') {
+            throw new Error('Failed to compile')
+          }
+        },
+      })
 
       start()
 
       await vi.waitFor(() => {
-        expect(ssrLoadModule).toHaveBeenCalledTimes(4)
+        expect(transformRequest).toHaveBeenCalledTimes(4)
       })
 
-      expect(ssrLoadModule.mock.calls[0][0]).toBe(appFile)
+      const transformedUrls = transformRequest.mock.calls.map((call: any) => call[0]).sort()
 
-      const warmedSSRFiles = ssrLoadModule.mock.calls
-        .slice(1)
-        .map((call: any) => call[0])
-        .sort()
-
-      expect(warmedSSRFiles).toEqual([
-        normalizePath(join(pagesDir, 'About.vue')),
-        normalizePath(join(pagesDir, 'Auth', 'Login.vue')),
-        normalizePath(join(pagesDir, 'Home.vue')),
+      expect(transformedUrls).toEqual([
+        '/Layouts/Default.vue',
+        '/Pages/About.vue',
+        '/Pages/Auth/Login.vue',
+        '/Pages/Home.vue',
       ])
+      expect(ssrLoadModule).toHaveBeenCalledExactlyOnceWith(appFile)
     } finally {
       cleanup()
     }
@@ -360,7 +389,7 @@ export default createInertiaApp({ pages: './NonExistentDir' })`
 
     try {
       let resolveFirstPage!: () => void
-      const firstPageLoaded = new Promise<void>((resolve) => {
+      const firstPageTransformed = new Promise<void>((resolve) => {
         resolveFirstPage = resolve
       })
       let resolveRender!: (value: { head: string[]; body: string }) => void
@@ -370,16 +399,15 @@ export default createInertiaApp({ pages: './NonExistentDir' })`
       const render = vi.fn(() => renderPending)
 
       let pageWarmups = 0
-      const { appFile, start, getMiddleware } = setupSSRWarmup(async (id) => {
-        if (id === appFile) {
-          return { default: render }
-        }
+      const { start, getMiddleware } = setupSSRWarmup({
+        render,
+        transformRequest: async () => {
+          pageWarmups++
 
-        pageWarmups++
-        if (pageWarmups === 1) {
-          await firstPageLoaded
-        }
-        return {}
+          if (pageWarmups === 1) {
+            await firstPageTransformed
+          }
+        },
       })
 
       start()
