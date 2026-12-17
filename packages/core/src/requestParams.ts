@@ -11,6 +11,7 @@ import {
 import { isSameUrlWithoutHash, isSameUrlWithoutQueryOrHash } from './url'
 
 export class RequestParams {
+  public onCancelUpdate?: VoidFunction
   protected callbacks: {
     name: keyof VisitCallbacks
     args: any[]
@@ -98,6 +99,7 @@ export class RequestParams {
     this.params.completed = false
     this.params.cancelled = cancelled
     this.params.interrupted = interrupted
+    this.onCancelUpdate?.()
   }
 
   public wasCancelledAtAll() {

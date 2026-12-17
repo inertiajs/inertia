@@ -10,11 +10,12 @@ import { Component, FlashData, Page, PageEvent, PageHandler, PageResolver, Route
 import { hrefToUrl, isSameUrlWithoutHash, isSameUrlWithoutQueryOrHash } from './url'
 
 class CurrentPage {
+  public readonly pendingUpdates = new Set<Promise<void>>()
   protected page!: Page
   protected swapComponent!: PageHandler<any>
   protected resolveComponent!: PageResolver
   protected onFlashCallback?: (flash: Page['flash']) => void
-  protected componentId = {}
+  protected componentId: { onSuperseded?: VoidFunction } = {}
   protected listeners: {
     event: PageEvent
     callback: VoidFunction
@@ -50,6 +51,13 @@ class CurrentPage {
     return this
   }
 
+  public trackUpdate(update: Promise<void>): void {
+    if (!this.pendingUpdates.has(update)) {
+      this.pendingUpdates.add(update)
+      update.finally(() => this.pendingUpdates.delete(update))
+    }
+  }
+
   public set(
     page: Page,
     {
@@ -63,6 +71,7 @@ class CurrentPage {
       visitId,
       isCancelled = () => false,
       onCommit = () => {},
+      onSuperseded,
     }: {
       replace?: boolean
       preserveScroll?: boolean
@@ -74,6 +83,7 @@ class CurrentPage {
       visitId?: string
       isCancelled?: () => boolean
       onCommit?: () => void
+      onSuperseded?: VoidFunction
     } = {},
   ): Promise<void> {
     const previousPendingDeferredProps = this.pendingDeferredProps
@@ -97,7 +107,8 @@ class CurrentPage {
 
     const pendingDeferredProps = this.pendingDeferredProps
 
-    this.componentId = {}
+    this.componentId.onSuperseded?.()
+    this.componentId = { onSuperseded }
 
     const componentId = this.componentId
 
@@ -117,6 +128,8 @@ class CurrentPage {
         return
       }
 
+      // Once committed, even an interrupted visit must finish writing its history entry.
+      componentId.onSuperseded = undefined
       onCommit()
 
       // Optimistic updates belong to the page they were made on. Client-side and instant visits don't
@@ -213,6 +226,7 @@ class CurrentPage {
     } = {},
   ) {
     // A restored history entry supersedes any page update still resolving its component
+    this.componentId.onSuperseded?.()
     this.componentId = {}
 
     return this.resolve(page.component, page).then((component) => {

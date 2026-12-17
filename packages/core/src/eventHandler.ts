@@ -94,6 +94,7 @@ class EventHandler {
   protected handlePopstateEvent(event: PopStateEvent): void {
     this.onWindowScroll.cancel()
     this.onScroll.cancel()
+    this.fireInternalEvent('popstate')
 
     const state = event.state || null
 
