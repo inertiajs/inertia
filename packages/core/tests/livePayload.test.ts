@@ -94,6 +94,30 @@ describe('live prop payloads', () => {
     expect(live.requests()).toHaveLength(0)
   })
 
+  it('stops writing to a prop returned as plain data on a partial reload', async () => {
+    const listener = listeners(orders, 'OrderUpdated')
+    const live = await setup({ order: listener, stats: listener })
+    const { http, router } = await import('../src/index')
+
+    http.setClient({
+      request: async () => ({
+        status: 200,
+        headers: { 'x-inertia': 'true' },
+        data: JSON.stringify(ordersPage({ props: { order: { total: '2.00' }, stats: null } })),
+      }),
+    })
+
+    await new Promise<void>((resolve) => router.reload({ only: ['order.total', 'stats'], onFinish: () => resolve() }))
+
+    live.emit(orders, 'OrderUpdated', {
+      __inertia: { props: { order: { id: 1, total: '3.00' }, stats: { count: 2 } } },
+    })
+    await live.settle()
+
+    expect(live.props().order).toEqual({ id: 1, total: '3.00' })
+    expect(live.props().stats).toBeNull()
+  })
+
   it('ignores a key the subscription that delivered it does not feed', async () => {
     const live = await setup({
       order: listeners(orders, 'OrderUpdated'),
