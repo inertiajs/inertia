@@ -287,6 +287,67 @@ test.describe('Automatic page loading', () => {
     await expect(page.getByText('User 25')).not.toBeVisible()
   })
 
+  test('it exposes a failed request to the slots and retries it on demand', async ({ page }) => {
+    let failures: Array<'network' | 'server'> = ['network', 'server']
+
+    await page.route('**/infinite-scroll/failed-request**', async (route) => {
+      if (!route.request().headers()['x-inertia-partial-data']) {
+        return route.continue()
+      }
+
+      const failure = failures.shift()
+
+      if (failure === 'network') {
+        return route.abort('internetdisconnected')
+      }
+
+      if (failure === 'server') {
+        return route.fulfill({ status: 500, body: 'Server error' })
+      }
+
+      await route.continue()
+    })
+
+    requests.listen(page)
+    await page.goto('/infinite-scroll/failed-request')
+
+    await expect(page.getByText('Failed to load next users.')).toBeVisible()
+    await expect(page.getByText('Next page failed: true')).toBeVisible()
+    await expect(page.getByText('User 5')).toBeVisible()
+    await expect(page.getByText('User 6')).toBeHidden()
+
+    // The end trigger never left the viewport, so scrolling alone doesn't retry
+    await page.mouse.wheel(0, 100)
+    await page.waitForTimeout(500)
+    expect(infiniteScrollRequests()).toHaveLength(1)
+
+    await page.getByRole('button', { name: 'Retry next' }).click()
+    await expect.poll(() => infiniteScrollRequests().length).toBe(2)
+    await expect(page.locator('#inertia-error-dialog')).toBeVisible()
+    await expect(page.getByText('Failed to load next users.')).toBeVisible()
+    await expect(page.getByText('User 6')).toBeHidden()
+
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#inertia-error-dialog')).toBeHidden()
+
+    await page.getByRole('button', { name: 'Retry next' }).click()
+    await expect(page.getByText('User 15')).toBeVisible()
+    await expect(page.getByText('Failed to load next users.')).toBeHidden()
+    await expect(page.getByText('Next page failed: false')).toBeVisible()
+    expect(infiniteScrollRequests()).toHaveLength(4)
+
+    failures = ['network']
+    await page.goto('/infinite-scroll/failed-request?page=3')
+
+    await expect(page.getByText('Failed to load previous users.')).toBeVisible()
+    await expect(page.getByText('User 11')).toBeVisible()
+    await expect(page.getByText('User 10')).toBeHidden()
+
+    await page.getByRole('button', { name: 'Retry previous' }).click()
+    await expect(page.getByText('User 1', { exact: true })).toBeVisible()
+    await expect(page.getByText('Failed to load previous users.')).toBeHidden()
+  })
+
   test('it does not load all pages in reverse mode when content is shorter than the scroll container', async ({
     page,
   }) => {
