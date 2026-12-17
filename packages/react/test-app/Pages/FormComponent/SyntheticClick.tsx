@@ -1,11 +1,10 @@
 import { Form } from '@inertiajs/react'
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 
 export default () => {
-  const [changes, setChanges] = useState(0)
   const switchInput = useRef<HTMLInputElement>(null)
 
-  // Mimics how Radix updates its hidden checkbox and notifies React
+  // Mimics how Radix and Zag update a hidden checkbox and dispatch a plain click event
   const toggleSwitch = () => {
     const input = switchInput.current!
     const setChecked = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'checked')!.set!
@@ -15,16 +14,13 @@ export default () => {
   }
 
   return (
-    <Form action="/dump/post" method="post" onChange={() => setChanges((count) => count + 1)}>
+    <Form action="/dump/post" method="post">
       {({ isDirty }) => (
         <>
           <h1>Synthetic Click</h1>
 
           <div>
             Form is <span>{isDirty ? 'dirty' : 'clean'}</span>
-          </div>
-          <div>
-            Changes: <span id="changes">{changes}</span>
           </div>
 
           <button type="button" onClick={toggleSwitch}>

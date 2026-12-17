@@ -9,7 +9,7 @@ import {
   isUrlMethodPair,
   mergeDataIntoQueryString,
   Method,
-  observeFormMutations,
+  observeFormChanges,
   resetFormFields,
   resolveUrlMethodPairComponent,
   UseFormUtils,
@@ -18,7 +18,6 @@ import {
 import { isEqual } from 'es-toolkit'
 import { NamedInputEvent, ValidationConfig } from 'laravel-precognition'
 import React, {
-  ChangeEvent,
   createContext,
   createElement,
   FormEvent,
@@ -182,10 +181,10 @@ const Form = forwardRef<FormComponentRef, FormProps>(
 
       formEvents.forEach((e) => element.addEventListener(e, updateDirtyState))
 
-      const stopObservingMutations = observeFormMutations(element, updateDirtyState)
+      const stopObservingChanges = observeFormChanges(element, updateDirtyState)
 
       return () => {
-        stopObservingMutations()
+        stopObservingChanges()
         formEvents.forEach((e) => element.removeEventListener(e, updateDirtyState))
 
         if (cancelOnUnmountRef.current) {
@@ -329,23 +328,6 @@ const Form = forwardRef<FormComponentRef, FormProps>(
         ref: formElement,
         action: isUrlMethodPair(action) ? action.url : action,
         method: resolvedMethod,
-        onChange: (event: ChangeEvent<HTMLFormElement>) => {
-          props.onChange?.(event)
-
-          // Libraries like Radix update a checkbox and dispatch a plain click event, which React treats
-          // as a change but which doesn't trigger native input or change events.
-          const { nativeEvent } = event
-          const { target } = nativeEvent
-
-          if (
-            nativeEvent.type === 'click' &&
-            !(nativeEvent instanceof MouseEvent) &&
-            target instanceof HTMLInputElement &&
-            target.form === event.currentTarget
-          ) {
-            updateDirtyState()
-          }
-        },
         onSubmit: (event: FormEvent<HTMLFormElement>) => {
           event.preventDefault()
           submit((event.nativeEvent as SubmitEvent).submitter)

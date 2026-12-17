@@ -144,6 +144,27 @@ test.describe('Form Component', () => {
     await expect(page.getByText('Form is clean')).toBeVisible()
   })
 
+  test('it tracks checkboxes changed by a synthetic click in the dirty state', async ({ page }) => {
+    await page.goto('/form-component/synthetic-click')
+
+    const toggle = page.getByRole('button', { name: 'Toggle switch' })
+    await expect(page.getByText('Form is clean')).toBeVisible()
+
+    await toggle.click()
+    await expect(page.locator('#switch')).toBeChecked()
+    await expect(page.getByText('Form is dirty')).toBeVisible()
+
+    await toggle.click()
+    await expect(page.locator('#switch')).not.toBeChecked()
+    await expect(page.getByText('Form is clean')).toBeVisible()
+
+    await page.getByLabel('Newsletter').check()
+    await expect(page.getByText('Form is dirty')).toBeVisible()
+
+    await page.getByLabel('Newsletter').uncheck()
+    await expect(page.getByText('Form is clean')).toBeVisible()
+  })
+
   test.describe('Headers', () => {
     test.beforeEach(async ({ page }) => {
       pageLoads.watch(page)
@@ -1653,26 +1674,18 @@ test.describe('Form Component', () => {
   test.describe('React', () => {
     test.skip(process.env.PACKAGE !== 'react', 'Skipping React-specific tests')
 
-    test('it tracks checkboxes changed by a synthetic click in the dirty state', async ({ page }) => {
-      await page.goto('/form-component/synthetic-click')
+    test('it tracks controlled inputs changed without events in the dirty state', async ({ page }) => {
+      await page.goto('/form-component/controlled-input')
 
-      const toggle = page.getByRole('button', { name: 'Toggle switch' })
-      const changes = page.locator('#changes')
       await expect(page.getByText('Form is clean')).toBeVisible()
 
-      await toggle.click()
-      await expect(page.locator('#switch')).toBeChecked()
-      await expect(changes).toHaveText('1')
+      await page.getByRole('button', { name: 'Select Netherlands' }).click()
+      await expect(page.locator('#country')).toHaveValue('nl')
       await expect(page.getByText('Form is dirty')).toBeVisible()
 
-      await toggle.click()
-      await expect(page.locator('#switch')).not.toBeChecked()
-      await expect(changes).toHaveText('2')
+      await page.getByRole('button', { name: 'Clear country' }).click()
+      await expect(page.locator('#country')).toHaveValue('')
       await expect(page.getByText('Form is clean')).toBeVisible()
-
-      await page.getByLabel('Newsletter').check()
-      await expect(changes).toHaveText('3')
-      await expect(page.getByText('Form is dirty')).toBeVisible()
     })
 
     test('it preserves the internal state of child components', async ({ page }) => {

@@ -10,7 +10,7 @@ import {
   isUrlMethodPair,
   mergeDataIntoQueryString,
   Method,
-  observeFormMutations,
+  observeFormChanges,
   resetFormFields,
   resolveUrlMethodPairComponent,
   UseFormUtils,
@@ -233,7 +233,7 @@ const Form = defineComponent({
 
     const formEvents: Array<keyof HTMLElementEventMap> = ['input', 'change', 'reset']
 
-    let stopObservingMutations: () => void = noop
+    let stopObservingChanges: () => void = noop
 
     onMounted(() => {
       defaultData.value = getFormData()
@@ -242,7 +242,7 @@ const Form = defineComponent({
 
       formEvents.forEach((e) => formElement.value.addEventListener(e, onFormUpdate))
 
-      stopObservingMutations = observeFormMutations(formElement.value, onFormUpdate)
+      stopObservingChanges = observeFormChanges(formElement.value, onFormUpdate)
     })
 
     watch(
@@ -256,7 +256,7 @@ const Form = defineComponent({
     )
 
     onBeforeUnmount(() => {
-      stopObservingMutations()
+      stopObservingChanges()
       formEvents.forEach((e) => formElement.value?.removeEventListener(e, onFormUpdate))
 
       if (props.cancelOnUnmount) {

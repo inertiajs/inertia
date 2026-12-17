@@ -4,7 +4,7 @@
     FormComponentResetSymbol,
     resetFormFields,
     mergeDataIntoQueryString,
-    observeFormMutations,
+    observeFormChanges,
     type Errors,
     type FormComponentProps,
     type FormComponentRef,
@@ -299,10 +299,10 @@
     // Removing a focused field fires 'change' while the page is being destroyed, and
     // on() runs the handler outside the reactive context so updating isDirty is allowed
     const removeListeners = formEvents.map((e) => on(formElement, e, updateDirtyState))
-    const stopObservingMutations = observeFormMutations(formElement, updateDirtyState)
+    const stopObservingChanges = observeFormChanges(formElement, updateDirtyState)
 
     return () => {
-      stopObservingMutations()
+      stopObservingChanges()
       removeListeners.forEach((removeListener) => removeListener())
 
       if (cancelOnUnmount) {
