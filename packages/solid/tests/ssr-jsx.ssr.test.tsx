@@ -1,9 +1,10 @@
 import type { Page } from '@inertiajs/core'
 import { type JSX, renderToString } from '@solidjs/web'
 import { Show, createContext, merge } from 'solid-js'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import App from '../src/App'
 import Head from '../src/Head'
+import useForm from '../src/useForm'
 
 function makePage(overrides: Partial<Page> = {}): Page {
   return {
@@ -286,5 +287,29 @@ describe('Solid 2.0 JSX-compiled SSR layouts (_P$ props hoisting)', () => {
 
     expect(html).toContain('data-items="A,B"')
     expect(html).toContain('ListBody')
+  })
+
+  it('renders useForm with rememberKey and dontRemember cleanly on SSR without throwing or emitting SERVER_WRITE', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const FormPage: any = () => {
+      const form = useForm('ssr-form', { name: 'Ada', secret: 'hidden' }).dontRemember('secret')
+      return <input name="name" value={form.data.name} />
+    }
+
+    const html = renderToString(() => (
+      <App
+        initialPage={makePage({ props: { errors: {} } })}
+        initialComponent={FormPage}
+        resolveComponent={() => FormPage}
+      />
+    ))
+
+    expect(html).toContain('value="Ada"')
+    const diagnostics = [...warnSpy.mock.calls, ...errorSpy.mock.calls].map((args) => args.join(' '))
+    expect(diagnostics.filter((m) => m.includes('SERVER_WRITE'))).toEqual([])
+    warnSpy.mockRestore()
+    errorSpy.mockRestore()
   })
 })

@@ -234,7 +234,7 @@ export default function useHttp<TForm extends FormDataType<TForm>, TResponse = u
     try {
       options.onStart?.()
 
-      const transformedData = transformRef.current(dataRef.current)
+      const transformedData = transformRef.current(cloneFormData(dataRef.current))
       const useFormData = hasFiles(transformedData as Record<string, FormDataConvertible>)
 
       let requestUrl = url

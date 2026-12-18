@@ -11,7 +11,7 @@ import {
   UseFormWithPrecognitionArguments,
 } from '@inertiajs/core'
 import { isEqual } from 'es-toolkit'
-import { get, has, set } from 'es-toolkit/compat'
+import { get, has, set, toPath } from 'es-toolkit/compat'
 import {
   createValidator,
   NamedInputEvent,
@@ -35,7 +35,15 @@ import { cloneFormData } from './cloneFormData'
 import { config } from './config'
 
 export type SetDataByObject<TForm> = (data: Partial<TForm>) => void
-export type SetDataByMethod<TForm> = (data: (previousData: TForm) => TForm) => void
+/**
+ * Callback updater supporting both immutable returns (`(prev) => ({ ...prev, ... })`)
+ * and SolidJS 2.0 block draft mutators (`(draft) => { draft.field = value }`).
+ *
+ * **Note:** Any returned plain object/array matching the root form's kind replaces
+ * the root form, so draft mutations whose expression evaluates to a plain object
+ * (e.g. `d.items.pop()` on objects or `d.user = { ... }`) must use a block body.
+ */
+export type SetDataByMethod<TForm> = (data: (previousData: TForm) => TForm | void) => void
 export type SetDataByKeyValuePair<TForm> = <K extends FormDataKeys<TForm>>(
   key: K,
   value: FormDataValues<TForm, K>,
@@ -124,6 +132,109 @@ export interface UseFormStateReturn<TForm extends object> {
   withAllErrors: { enabled: () => boolean; enable: () => void }
 }
 
+const FORBIDDEN_PATH_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+
+function isPlainContainer(value: unknown): value is Record<string, unknown> | unknown[] {
+  if (typeof value !== 'object' || value === null) {
+    return false
+  }
+  if (Array.isArray(value)) {
+    return true
+  }
+  const proto = Object.getPrototypeOf(value)
+  return proto === Object.prototype || proto === null
+}
+
+const MAX_ARRAY_INDEX = 0xfffffffe
+
+function isArrayIndexKey(segment: string): boolean {
+  if (!/^(?:0|[1-9]\d*)$/.test(segment)) {
+    return false
+  }
+  return Number(segment) <= MAX_ARRAY_INDEX
+}
+
+function shallowCloneContainer<T extends object>(source: T): T {
+  if (Array.isArray(source)) {
+    return Object.assign(source.slice(), source) as unknown as T
+  }
+  const target = Object.getPrototypeOf(source) === null ? Object.create(null) : {}
+  return Object.assign(target, source)
+}
+
+function setPathImmutable<T extends object>(
+  source: T,
+  path: string,
+  value: unknown,
+): { next: T; previousValue: unknown; segments: string[] | null; blocked: boolean } {
+  if (FORBIDDEN_PATH_KEYS.has(path)) {
+    return { next: source, previousValue: undefined, segments: null, blocked: true }
+  }
+
+  if (Object.hasOwn(source, path) || !/[.[\]]/.test(path)) {
+    const previousValue = Object.hasOwn(source, path) ? (source as Record<string, unknown>)[path] : undefined
+    const next = shallowCloneContainer(source)
+    ;(next as Record<string, unknown>)[path] = value
+    return { next, previousValue, segments: [path], blocked: false }
+  }
+
+  const segments = toPath(path)
+  if (segments.length === 0 || segments.some((segment) => FORBIDDEN_PATH_KEYS.has(segment))) {
+    return { next: source, previousValue: undefined, segments: null, blocked: true }
+  }
+
+  const root = shallowCloneContainer(source)
+  let cursor: Record<string, unknown> | unknown[] = root as Record<string, unknown>
+
+  for (let i = 0; i < segments.length - 1; i++) {
+    const segment = segments[i]
+    const nextSegment = segments[i + 1]
+    const existing: unknown = Object.hasOwn(cursor, segment) ? (cursor as Record<string, unknown>)[segment] : undefined
+    const nextContainer: Record<string, unknown> | unknown[] = isPlainContainer(existing)
+      ? shallowCloneContainer(existing)
+      : isArrayIndexKey(nextSegment)
+        ? []
+        : {}
+    ;(cursor as Record<string, unknown>)[segment] = nextContainer
+    cursor = nextContainer
+  }
+
+  const leaf = segments[segments.length - 1]
+  const previousValue = Object.hasOwn(cursor, leaf) ? (cursor as Record<string, unknown>)[leaf] : undefined
+  ;(cursor as Record<string, unknown>)[leaf] = value
+
+  return { next: root, previousValue, segments, blocked: false }
+}
+
+function applyPathToDraft(
+  draft: Record<string, unknown>,
+  segments: string[],
+  value: unknown,
+  reconcileExistingContainer = false,
+): void {
+  let cursor: Record<string, unknown> | unknown[] = draft
+  for (let i = 0; i < segments.length - 1; i++) {
+    const segment = segments[i]
+    const nextSegment = segments[i + 1]
+    const existing: unknown = Object.hasOwn(cursor, segment) ? (cursor as Record<string, unknown>)[segment] : undefined
+    if (!isPlainContainer(existing)) {
+      ;(cursor as Record<string, unknown>)[segment] = isArrayIndexKey(nextSegment) ? [] : {}
+    }
+    cursor = (cursor as Record<string, unknown>)[segment] as Record<string, unknown> | unknown[]
+  }
+  const leaf = segments[segments.length - 1]
+  if (reconcileExistingContainer) {
+    const existingLeaf: unknown = Object.hasOwn(cursor, leaf) ? (cursor as Record<string, unknown>)[leaf] : undefined
+    if (isPlainContainer(existingLeaf) && Array.isArray(existingLeaf) === Array.isArray(value)) {
+      // Reconcile only the replaced nested container (O(subtree)) rather than the whole
+      // root form so unchanged sibling keys inside it do not re-run.
+      reconcile(value as Record<string, unknown>, null)(existingLeaf as Record<string, unknown>)
+      return
+    }
+  }
+  ;(cursor as Record<string, unknown>)[leaf] = value
+}
+
 export default function useFormState<TForm extends object>(
   options: UseFormStateOptions<TForm>,
 ): UseFormStateReturn<TForm> {
@@ -194,25 +305,61 @@ export default function useFormState<TForm extends object>(
 
   const commitData = (next: TForm, alreadyCloned = false) => {
     const plain = alreadyCloned ? next : cloneFormData(next)
-    dataRef.current = plain
     // Pass `null` key because user form/error objects can have a changing top-level `id` at the store root.
     setDataStore(reconcile(cloneFormData(plain), null))
+    dataRef.current = plain
     setDataVersion((v) => v + 1)
     setRememberedData?.(() => plain as Exclude<TForm, Function>)
   }
 
   const commitErrors = (next: FormDataErrors<TForm>) => {
-    errorsRef.current = next
-    setErrorsStore(reconcile(cloneFormData(next), null))
+    const plain = cloneFormData(next)
+    setErrorsStore(reconcile(cloneFormData(plain), null))
+    errorsRef.current = plain
     setErrorsVersion((v) => v + 1)
-    setRememberedErrors?.(() => next as Exclude<FormDataErrors<TForm>, Function>)
+    setRememberedErrors?.(() => plain as Exclude<FormDataErrors<TForm>, Function>)
   }
 
   const setDataFunction = (keyOrData: FormDataKeys<TForm> | Function | Partial<TForm>, maybeValue?: any) => {
     if (typeof keyOrData === 'string') {
-      commitData(set(cloneFormData(dataRef.current), keyOrData, cloneFormData(maybeValue)), true)
+      const nextValue = cloneFormData(maybeValue)
+      const {
+        next: nextPlain,
+        previousValue,
+        segments,
+        blocked,
+      } = setPathImmutable(dataRef.current, keyOrData, nextValue)
+
+      if (blocked || !segments) {
+        return
+      }
+
+      const shouldReconcileSubtree =
+        isPlainContainer(nextValue) &&
+        isPlainContainer(previousValue) &&
+        Array.isArray(nextValue) === Array.isArray(previousValue)
+
+      // Fine-grained Solid 2.0 draft update along the exact same parsed segments without
+      // deep-cloning the whole form or running a full-tree reconcile. Same-kind nested
+      // container replacements reconcile only that target subtree.
+      const storeValue = cloneFormData(nextValue)
+      setDataStore((draft) => {
+        applyPathToDraft(draft as Record<string, unknown>, segments, storeValue, shouldReconcileSubtree)
+      })
+
+      dataRef.current = nextPlain
+      setDataVersion((v) => v + 1)
+      setRememberedData?.(() => nextPlain as Exclude<TForm, Function>)
     } else if (typeof keyOrData === 'function') {
-      commitData(keyOrData(dataRef.current))
+      // Run on a cloned plain draft so both Solid 2.0 block draft mutators (returning void)
+      // and immutable callbacks (returning a new plain object/array TForm) stay exception-safe,
+      // synchronous for `dataRef.current`, and free of leaked store proxies.
+      // INVARIANT: Any returned plain container matching the root kind (object/array) replaces
+      // the root form; draft mutations that evaluate to a plain object/array of the same kind
+      // (e.g. `d.items.pop()` on objects or `d.user = { ... }`) must use a block body `{ ... }`.
+      const draft = cloneFormData(dataRef.current)
+      const result = (keyOrData as (previousData: TForm) => TForm | void)(draft)
+      commitData(isPlainContainer(result) && Array.isArray(result) === Array.isArray(draft) ? (result as TForm) : draft)
     } else {
       commitData(keyOrData as TForm)
     }
@@ -241,7 +388,7 @@ export default function useFormState<TForm extends object>(
       })
     }
 
-    validatorInstance?.defaults(newDefaults as Record<string, unknown>)
+    validatorInstance?.defaults(cloneFormData(newDefaults) as Record<string, unknown>)
   }
 
   const reset = (...fields: string[]) => {
@@ -293,7 +440,7 @@ export default function useFormState<TForm extends object>(
         ...validatorInstance.errors(),
         ...incoming,
       }
-      validatorInstance.setErrors(newErrors as FormDataErrors<TForm>)
+      validatorInstance.setErrors(cloneFormData(newErrors) as FormDataErrors<TForm>)
       syncErrorsFromValidator(validatorInstance)
       return
     }
@@ -431,7 +578,7 @@ export default function useFormState<TForm extends object>(
       validatorInstance!.validate(validationConfig)
     } else {
       const fieldName = resolveName(field)
-      const transformedData = transformRef.current(dataRef.current) as Record<string, unknown>
+      const transformedData = transformRef.current(cloneFormData(dataRef.current)) as Record<string, unknown>
       validatorInstance!.validate(fieldName, get(transformedData, fieldName), validationConfig)
     }
 
@@ -445,7 +592,7 @@ export default function useFormState<TForm extends object>(
       const validator = createValidator(
         (client) => {
           const { method, url } = precognitionEndpointRef.current!()
-          const currentData = dataRef.current
+          const currentData = cloneFormData(dataRef.current)
           const transformedData = transformRef.current(currentData) as Record<string, unknown>
           return client[method](url, cloneFormData(transformedData))
         },

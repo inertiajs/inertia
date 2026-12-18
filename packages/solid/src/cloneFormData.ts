@@ -45,9 +45,18 @@ function cloneValue<T>(value: T, seen: Map<object, unknown>): T {
     const copy: unknown[] = []
     copy.length = raw.length
     remember(copy)
-    for (let i = 0; i < raw.length; i++) {
-      if (i in raw) {
-        copy[i] = cloneValue(raw[i], seen)
+    for (const key of Reflect.ownKeys(raw)) {
+      if (key === 'length') {
+        continue
+      }
+      const desc = Object.getOwnPropertyDescriptor(raw, key)
+      if (desc?.enumerable) {
+        Object.defineProperty(copy, key, {
+          value: cloneValue((raw as unknown as Record<PropertyKey, unknown>)[key], seen),
+          writable: true,
+          enumerable: true,
+          configurable: true,
+        })
       }
     }
     return copy as T
