@@ -5,6 +5,7 @@ const SSR_AUTO_PORTS = {
   vue3: 13718,
   react: 13719,
   svelte: 13720,
+  solid: 13722,
 }
 const SSR_AUTO_PORT = SSR_AUTO_PORTS[process.env.PACKAGE || 'vue3']
 

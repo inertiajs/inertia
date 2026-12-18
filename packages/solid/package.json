@@ -1,0 +1,87 @@
+{
+  "name": "@inertiajs/solid",
+  "version": "3.12.0",
+  "license": "MIT",
+  "description": "The SolidJS 2.0 adapter for Inertia.js",
+  "homepage": "https://inertiajs.com/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/inertiajs/inertia.git",
+    "directory": "packages/solid"
+  },
+  "bugs": {
+    "url": "https://github.com/inertiajs/inertia/issues"
+  },
+  "files": [
+    "dist",
+    "types",
+    "resources"
+  ],
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./types/server.d.ts",
+      "import": "./dist/server.js"
+    },
+    "./echo": {
+      "types": "./types/echo.d.ts",
+      "import": "./dist/echo.js"
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "server": [
+        "types/server.d.ts"
+      ],
+      "echo": [
+        "types/echo.d.ts"
+      ]
+    }
+  },
+  "scripts": {
+    "build": "pnpm clean && ./build.js && tsc",
+    "build:with-deps": "./build.js --with-deps",
+    "clean": "rm -rf types && rm -rf dist",
+    "dev": "pnpx concurrently -c \"#ffcf00,#3178c6\" \"pnpm dev:build\" \"pnpm dev:types\" --names build,types",
+    "dev:build": "./build.js --watch",
+    "dev:types": "tsc --watch --preserveWatchOutput",
+    "es2022-check": "pnpm build:with-deps && es-check es2022 \"dist/index.js\" \"dist/echo.js\" --checkFeatures --module --noCache --verbose",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "type-check": "tsc --noEmit && tsc -p tests/tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@solidjs/web": "^2.0.5",
+    "axios": "^1.20.0",
+    "es-check": "^9.6.1",
+    "esbuild": "^0.28.1",
+    "esbuild-node-externals": "^1.23.1",
+    "jsdom": "^26.1.0",
+    "laravel-echo": "^2.4.0",
+    "solid-js": "^2.0.5",
+    "typescript": "^6.0.3",
+    "vitest": "^4.0.18"
+  },
+  "peerDependencies": {
+    "@solidjs/web": "^2.0.0",
+    "laravel-echo": "^2.0.0",
+    "solid-js": "^2.0.0"
+  },
+  "peerDependenciesMeta": {
+    "laravel-echo": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "@inertiajs/core": "workspace:*",
+    "es-toolkit": "^1.33.0",
+    "laravel-precognition": "^2.1.1"
+  }
+}

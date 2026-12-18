@@ -14,12 +14,15 @@ inertia/
 │   ├── core/          Framework-agnostic core library
 │   ├── react/         React adapter
 │   │   └── test-app/  React test application
+│   ├── solid/         SolidJS 2.0 adapter
+│   │   └── test-app/  SolidJS test application
 │   ├── svelte/        Svelte adapter
 │   │   └── test-app/  Svelte test application
 │   └── vue3/          Vue 3 adapter
 │       └── test-app/  Vue 3 test application
 ├── playgrounds/       Full Laravel applications for manual testing
 │   ├── react/         Laravel + React
+│   ├── solid/         Laravel + SolidJS 2.0
 │   ├── svelte5/       Laravel + Svelte 5
 │   └── vue3/          Laravel + Vue 3
 └── tests/             End-to-end tests and test server
@@ -30,7 +33,7 @@ inertia/
 ### Key Components
 
 - **Core Library:** The framework-agnostic engine powering all adapters (`packages/core`).
-- **Adapters:** Framework-specific integrations for React, Svelte, and Vue.
+- **Adapters:** Framework-specific integrations for React, SolidJS, Svelte, and Vue.
 - **Test Applications:** Minimal frontend apps used for automated testing (`packages/*/test-app/`).
 - **Playwright Tests:** Framework-agnostic end-to-end tests that verify behavior across adapters (`tests/*.spec.ts`).
 - **Playgrounds:** Full Laravel applications for manual testing (`playgrounds/`). These are optional and may eventually be removed.
@@ -64,12 +67,13 @@ cd packages/react && pnpm dev
 
 ## Running Tests
 
-Inertia.js uses Playwright to run a shared end-to-end test suite against each adapter. This is how we verify that Inertia behaves the same across React, Svelte, and Vue.
+Inertia.js uses Playwright to run a shared end-to-end test suite against each adapter. This is how we verify that Inertia behaves the same across React, SolidJS, Svelte, and Vue.
 
 Run the test suite for a specific adapter:
 
 ```sh
 pnpm test:react
+pnpm test:solid
 pnpm test:svelte
 pnpm test:vue
 ```
@@ -107,6 +111,7 @@ All adapters use the same Node.js backend and Playwright test suite. The only di
 ```
 tests/app/server.js         Shared Node.js backend
 ├── serves: react test app  (when PACKAGE=react)
+├── serves: solid test app  (when PACKAGE=solid)
 ├── serves: svelte test app (when PACKAGE=svelte)
 └── serves: vue test app    (when PACKAGE=vue3)
 
@@ -118,6 +123,7 @@ When running a test command, the correct adapter is selected automatically:
 | Adapter | `PACKAGE` value | Test server port | App URL                                            |
 | ------- | --------------- | ---------------- | -------------------------------------------------- |
 | React   | `react`         | 13716            | [http://localhost:13716/](http://localhost:13716/) |
+| SolidJS | `solid`         | 13721            | [http://localhost:13721/](http://localhost:13721/) |
 | Svelte  | `svelte`        | 13717            | [http://localhost:13717/](http://localhost:13717/) |
 | Vue 3   | `vue3`          | 13715            | [http://localhost:13715/](http://localhost:13715/) |
 
@@ -139,6 +145,7 @@ Or start an individual one:
 
 ```sh
 pnpm dev:test-app:react
+pnpm dev:test-app:solid
 pnpm dev:test-app:svelte
 pnpm dev:test-app:vue
 ```
@@ -160,6 +167,7 @@ Create the same frontend page in each test application:
 
 ```
 packages/react/test-app/Pages/YourFeature.jsx
+packages/solid/test-app/Pages/YourFeature.tsx
 packages/svelte/test-app/Pages/YourFeature.svelte
 packages/vue3/test-app/Pages/YourFeature.vue
 ```
@@ -200,6 +208,7 @@ Be sure to run your test for each adapter:
 
 ```sh
 pnpm test:react -g "your feature"
+pnpm test:solid -g "your feature"
 pnpm test:svelte -g "your feature"
 pnpm test:vue -g "your feature"
 ```
@@ -235,6 +244,7 @@ Each playground has its own pnpm script:
 
 ```sh
 pnpm playground:react
+pnpm playground:solid
 pnpm playground:svelte
 pnpm playground:vue
 ```
