@@ -1233,7 +1233,10 @@ test.describe('Vue Options API', () => {
 })
 
 test.describe('Reserved Keys', () => {
-  test.skip(process.env.PACKAGE === 'react', 'React uses separate data property, no conflicts possible')
+  test.skip(
+    process.env.PACKAGE === 'react' || process.env.PACKAGE === 'solid',
+    'React and Solid use separate data property, no conflicts possible',
+  )
 
   test('it logs a console error when using reserved form keys', async ({ page }) => {
     consoleMessages.listen(page)

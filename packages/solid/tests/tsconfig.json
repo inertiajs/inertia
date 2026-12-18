@@ -1,0 +1,16 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "typeRoots": [
+      "../node_modules/@types",
+      "../../../node_modules/.pnpm/node_modules/@types",
+      "../../../node_modules/@types"
+    ],
+    "types": ["node"],
+    "noEmit": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false
+  },
+  "include": ["../src/env.d.ts", "./**/*.ts", "./**/*.tsx"]
+}

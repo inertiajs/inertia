@@ -1,0 +1,31 @@
+{
+  "include": ["src/index.ts", "src/server.ts", "src/echo.ts", "src/env.d.ts"],
+  "compilerOptions": {
+    "rootDir": "src",
+    "noEmitOnError": true,
+
+    "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    "target": "ES2022",
+
+    "jsx": "preserve",
+    "jsxImportSource": "@solidjs/web",
+
+    "declaration": true,
+    "declarationDir": "types",
+    "emitDeclarationOnly": true,
+
+    "module": "ES2022",
+    "moduleResolution": "Bundler",
+    "resolveJsonModule": true,
+    "allowSyntheticDefaultImports": true,
+    "skipLibCheck": true,
+
+    "noImplicitThis": false,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "preserveConstEnums": true,
+    "removeComments": true,
+    "typeRoots": ["./node_modules/@types"],
+    "strict": true
+  }
+}

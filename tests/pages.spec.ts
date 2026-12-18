@@ -54,7 +54,10 @@ test('it does not re-run effects on props preserved across reloads', async ({ pa
 })
 
 test('it replaces a locally edited prop with the server value on reload', async ({ page }) => {
-  test.skip(process.env.PACKAGE === 'react', 'React page props are not reactive to local edits')
+  test.skip(
+    process.env.PACKAGE === 'react' || process.env.PACKAGE === 'solid',
+    'React and Solid page props are not reactive to local edits',
+  )
 
   await page.goto('/preserve-equal-props/reload')
 

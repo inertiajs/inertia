@@ -48,12 +48,12 @@ export type SSRTemplate = (configureCall: string, options: string) => string
  * Configuration for a framework adapter.
  *
  * This defines how the Vite plugin should handle page resolution and SSR
- * for a specific framework (Vue, React, Svelte, or custom).
+ * for a specific framework (Vue, React, Svelte, Solid, or custom).
  *
  * @example
  * ```ts
- * const solidConfig: FrameworkConfig = {
- *   package: '@inertiajs/solid',
+ * const customConfig: FrameworkConfig = {
+ *   package: '@inertiajs/custom',
  *   extensions: ['.tsx', '.jsx'],
  *   extractDefault: true,
  *   ssr: (configureCall, options) => `...`
@@ -65,7 +65,7 @@ export interface FrameworkConfig {
    * The npm package name that identifies this framework.
    * The plugin detects the framework by looking for imports from this package.
    *
-   * Examples: '@inertiajs/vue3', '@inertiajs/react', '@inertiajs/svelte'
+   * Examples: '@inertiajs/vue3', '@inertiajs/react', '@inertiajs/svelte', '@inertiajs/solid'
    */
   package: string
 
@@ -77,13 +77,14 @@ export interface FrameworkConfig {
    * - Vue: ['.vue']
    * - React: ['.tsx', '.jsx']
    * - Svelte: ['.svelte']
+   * - Solid: ['.tsx', '.jsx']
    */
   extensions: string[]
 
   /**
    * Whether to extract the default export from page modules.
    *
-   * - `true` (default): Return `module.default ?? module` - used by Vue and React
+   * - `true` (default): Return `module.default ?? module` - used by Vue, React, and Solid
    *   where components are typically exported as `export default`
    * - `false`: Return `module` directly - used by Svelte where the component
    *   is the module itself

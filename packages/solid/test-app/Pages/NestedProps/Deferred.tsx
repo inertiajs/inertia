@@ -1,0 +1,21 @@
+import { Deferred, usePage } from '@inertiajs/solid'
+
+const Notifications = () => {
+  const page = usePage<{ auth: { notifications?: string[] } }>()
+
+  return <p id="notifications">Notifications: {page.props.auth.notifications?.join(', ')}</p>
+}
+
+export default () => {
+  const page = usePage<{ auth: { user?: string; notifications?: string[] } }>()
+
+  return (
+    <>
+      <p id="user">User: {page.props.auth.user}</p>
+
+      <Deferred data="auth.notifications" fallback={<div id="loading">Loading notifications...</div>}>
+        <Notifications />
+      </Deferred>
+    </>
+  )
+}

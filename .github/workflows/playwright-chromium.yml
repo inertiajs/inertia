@@ -12,13 +12,15 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       matrix:
-        adapter: ['vue', 'react', 'svelte']
+        adapter: ['vue', 'react', 'solid', 'svelte']
         http: ['default', 'axios']
         svelte-async: ['false', 'true']
         exclude:
           - adapter: 'vue'
             svelte-async: 'true'
           - adapter: 'react'
+            svelte-async: 'true'
+          - adapter: 'solid'
             svelte-async: 'true'
           - adapter: 'svelte'
             http: 'axios'
@@ -87,13 +89,15 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       matrix:
-        adapter: ['vue', 'react', 'svelte']
+        adapter: ['vue', 'react', 'solid', 'svelte']
         node-version: ['22.x', '24.x', 'latest']
         svelte-async: ['false', 'true']
         exclude:
           - adapter: 'vue'
             svelte-async: 'true'
           - adapter: 'react'
+            svelte-async: 'true'
+          - adapter: 'solid'
             svelte-async: 'true'
           - adapter: 'svelte'
             node-version: '22.x'

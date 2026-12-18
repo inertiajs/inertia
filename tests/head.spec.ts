@@ -52,15 +52,22 @@ test.describe('Head component', () => {
     await page.goto('/head')
     await page.waitForSelector('title[data-inertia]', { state: 'attached' })
 
+    const isSolid = process.env.PACKAGE === 'solid'
+
     const headHTML = await getInertiaHeadHTML(page)
     expect(headHTML).toBe(
       '<meta name="viewport" content="width=device-width, initial-scale=1" data-inertia="">' +
         '<meta name="description" content="This is an &quot;escape&quot; example" data-inertia="">' +
-        '<meta name="undefined" content="undefined" data-inertia="">' +
+        // Solid compiles JSX directly to DOM attributes, omitting undefined/false/null and setting true to ""
+        (isSolid
+          ? '<meta name="undefined" data-inertia="">'
+          : '<meta name="undefined" content="undefined" data-inertia="">') +
         '<meta name="number" content="0" data-inertia="">' +
-        '<meta name="boolean" content="true" data-inertia="">' +
-        '<meta name="false" content="false" data-inertia="">' +
-        '<meta name="null" content="null" data-inertia="">' +
+        (isSolid
+          ? '<meta name="boolean" content="" data-inertia="">'
+          : '<meta name="boolean" content="true" data-inertia="">') +
+        (isSolid ? '<meta name="false" data-inertia="">' : '<meta name="false" content="false" data-inertia="">') +
+        (isSolid ? '<meta name="null" data-inertia="">' : '<meta name="null" content="null" data-inertia="">') +
         '<meta name="float" content="3.14" data-inertia="">' +
         '<meta name="xss" content="&lt;script&gt;alert(\'xss\')&lt;/script&gt;" data-inertia="">' +
         '<meta name="ampersand" content="Laravel &amp; Inertia" data-inertia="">' +

@@ -1,0 +1,25 @@
+{
+  "name": "@inertiajs/solid-playground",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && vite build --ssr"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@inertiajs/core": "workspace:*",
+    "@inertiajs/solid": "workspace:*",
+    "@inertiajs/vite": "workspace:*",
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@solidjs/web": "^2.0.5",
+    "@tailwindcss/typography": "^0.5.19",
+    "@tailwindcss/vite": "^4.2.2",
+    "laravel-echo": "^2.4.0",
+    "laravel-vite-plugin": "^3.0.0",
+    "pusher-js": "^8.6.0",
+    "solid-js": "^2.0.5",
+    "tailwindcss": "^4.2.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.3.7"
+  }
+}

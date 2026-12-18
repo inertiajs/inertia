@@ -1,0 +1,26 @@
+{
+  "type": "module",
+  "scripts": {
+    "build": "vite build .",
+    "build:ssr": "vite build --ssr ssr.tsx --outDir dist",
+    "build:ssr-auto": "vite build --config vite.config.ssr-auto.ts --ssr ssr-auto.tsx --outDir dist",
+    "dev": "nodemon --watch . --watch ../../core/dist --watch ../../solid/dist --ext js,tsx,html,json --ignore dist/ --exec 'vite build .'",
+    "lint": "oxlint .",
+    "type-check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.13",
+    "laravel-echo": "^2.4.0",
+    "nodemon": "^3.1.14",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.7"
+  },
+  "dependencies": {
+    "@inertiajs/core": "workspace:*",
+    "@inertiajs/solid": "workspace:*",
+    "@inertiajs/vite": "workspace:*",
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@solidjs/web": "^2.0.5",
+    "solid-js": "^2.0.5"
+  }
+}
