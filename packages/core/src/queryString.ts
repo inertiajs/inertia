@@ -56,15 +56,21 @@ function splitPair(pair: string): [string, string] {
  */
 function decode(value: string): string {
   // "hello+world" -> "hello world" (+ is a legacy space encoding from forms)
-  const decoded = value.replace(/\+/g, ' ')
-
-  try {
-    // "50%" -> "50%" (a % that does not start an escape sequence is a literal percent sign)
-    return decodeURIComponent(decoded.replace(/%(?![0-9a-f]{2})/gi, '%25'))
-  } catch {
-    // Escapes that are not valid UTF-8, such as "%E9", are kept as they are
-    return decoded
-  }
+  return (
+    value
+      .replace(/\+/g, ' ')
+      // Decode each ASCII escape and each complete UTF-8 sequence on its own, so that only invalid bytes are kept as is
+      .replace(
+        /%[0-7][0-9a-f]|%[c-d][0-9a-f]%[89ab][0-9a-f]|%e[0-9a-f](?:%[89ab][0-9a-f]){2}|%f[0-7](?:%[89ab][0-9a-f]){3}/gi,
+        (escape) => {
+          try {
+            return decodeURIComponent(escape)
+          } catch {
+            return escape
+          }
+        },
+      )
+  )
 }
 
 /**

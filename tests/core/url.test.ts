@@ -391,6 +391,22 @@ test.describe('url.ts', () => {
         expect(data).toEqual({})
       })
 
+      test('decodes valid escape sequences next to ones that are not valid UTF-8', () => {
+        const [href, data] = mergeDataIntoQueryString('get', '/search?q=50%de%20r%C3%A9duction&tag=caf%E9%20noir', {
+          page: 2,
+        })
+
+        expect(href).toBe('/search?q=50%25de%20r%C3%A9duction&tag=caf%25E9%20noir&page=2')
+        expect(data).toEqual({})
+      })
+
+      test('decodes valid UTF-8 sequences directly followed by bytes that are not valid UTF-8', () => {
+        const [href, data] = mergeDataIntoQueryString('get', '/search?q=%C3%A9%E9&tag=%e2%9c%93%9C', { page: 2 })
+
+        expect(href).toBe('/search?q=%C3%A9%25E9&tag=%E2%9C%93%259C&page=2')
+        expect(data).toEqual({})
+      })
+
       test('properly encodes values containing ampersands', () => {
         const [href, data] = mergeDataIntoQueryString('get', '/search', { q: 'foo&bar' })
 
