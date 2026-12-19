@@ -4,7 +4,8 @@ import type { QueryStringArrayFormatOption } from './types'
  * Returns true if the given URL query string contains indexed array parameters.
  */
 export function hasIndices(url: URL): boolean {
-  return /\[\d+\]/.test(decodeURIComponent(url.search))
+  // Matches both "items[0]" and "items%5B0%5D" without decoding, so malformed escapes can't throw
+  return /(?:\[|%5B)\d+(?:\]|%5D)/i.test(url.search)
 }
 
 /**
@@ -55,7 +56,21 @@ function splitPair(pair: string): [string, string] {
  */
 function decode(value: string): string {
   // "hello+world" -> "hello world" (+ is a legacy space encoding from forms)
-  return decodeURIComponent(value.replace(/\+/g, ' '))
+  return (
+    value
+      .replace(/\+/g, ' ')
+      // Decode each ASCII escape and each complete UTF-8 sequence on its own, so that only invalid bytes are kept as is
+      .replace(
+        /%[0-7][0-9a-f]|%[c-d][0-9a-f]%[89ab][0-9a-f]|%e[0-9a-f](?:%[89ab][0-9a-f]){2}|%f[0-7](?:%[89ab][0-9a-f]){3}/gi,
+        (escape) => {
+          try {
+            return decodeURIComponent(escape)
+          } catch {
+            return escape
+          }
+        },
+      )
+  )
 }
 
 /**
