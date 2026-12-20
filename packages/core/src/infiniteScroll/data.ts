@@ -155,6 +155,20 @@ export const useInfiniteScrollData = (options: {
     state.loading = true
 
     let failed = false
+    let started = false
+
+    const complete = (completed: boolean) => {
+      state.loading = false
+      cancelInFlightRequest = null
+
+      if (!flushed) {
+        const page = completed ? state.lastLoadedPage : null
+
+        side === 'next'
+          ? options.onCompleteNextRequest(page, { page, completed, failed })
+          : options.onCompletePreviousRequest(page, { page, completed, failed })
+      }
+    }
 
     router.reload({
       preserveErrors: true,
@@ -167,12 +181,14 @@ export const useInfiniteScrollData = (options: {
         ...reloadOptions.headers,
       },
       onCancelToken: (cancelToken: CancelToken) => {
+        started = true
         cancelInFlightRequest = cancelToken.cancel
         reloadOptions.onCancelToken?.(cancelToken)
       },
       onBefore: (visit: PendingVisit) => {
         side === 'next' ? options.onBeforeNextRequest() : options.onBeforePreviousRequest()
-        reloadOptions.onBefore?.(visit)
+
+        return reloadOptions.onBefore?.(visit)
       },
       onBeforeUpdate: (page: Page) => {
         options.onBeforeUpdate()
@@ -199,21 +215,16 @@ export const useInfiniteScrollData = (options: {
         reloadOptions.onSuccess?.(page)
       },
       onFinish: (visit: ActiveVisit) => {
-        state.loading = false
-        cancelInFlightRequest = null
-
-        if (!flushed) {
-          const completed = visit.completed
-          const page = completed ? state.lastLoadedPage : null
-
-          side === 'next'
-            ? options.onCompleteNextRequest(page, { page, completed, failed })
-            : options.onCompletePreviousRequest(page, { page, completed, failed })
-        }
+        complete(visit.completed)
 
         reloadOptions.onFinish?.(visit)
       },
     })
+
+    // A visit that `onBefore` or a `before` listener cancels never starts, and so never finishes
+    if (!started) {
+      complete(false)
+    }
   }
 
   const getLastLoadedPage = () => state.lastLoadedPage

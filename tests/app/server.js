@@ -2597,6 +2597,9 @@ app.get('/infinite-scroll-with-link', (req, res) =>
   renderInfiniteScroll(req, res, 'InfiniteScroll/InfiniteScrollWithLink'),
 )
 app.get('/infinite-scroll/manual', (req, res) => renderInfiniteScroll(req, res, 'InfiniteScroll/Manual'))
+app.get('/infinite-scroll/cancelled-request', (req, res) =>
+  renderInfiniteScroll(req, res, 'InfiniteScroll/CancelledRequest'),
+)
 app.get('/infinite-scroll/manual-after', (req, res) => renderInfiniteScroll(req, res, 'InfiniteScroll/ManualAfter', 60))
 app.get('/infinite-scroll/remember-state', (req, res) =>
   renderInfiniteScroll(req, res, 'InfiniteScroll/RememberState', 60),
