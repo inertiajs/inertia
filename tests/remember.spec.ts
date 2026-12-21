@@ -2,6 +2,23 @@ import test, { expect } from '@playwright/test'
 import { scrollElementTo, shouldBeDumpPage } from './support'
 
 test.describe('Remember (local state caching)', () => {
+  for (const option of ['callback', 'errors']) {
+    test(`does not restore remembered state when the ${option} option resolves to false`, async ({ page }) => {
+      await page.goto('remember/object')
+      await page.fill('#name', 'A')
+      await expect.poll(() => page.evaluate(() => window.testing.Inertia.restore())).toMatchObject({ name: 'A' })
+
+      await page.evaluate((option) => {
+        window.testing.Inertia.visit('/remember/object?fresh=1', {
+          preserveState: option === 'callback' ? () => false : 'errors',
+        })
+      }, option)
+
+      await expect(page).toHaveURL('remember/object?fresh=1')
+      await expect(page.locator('#name')).toHaveValue('')
+    })
+  }
+
   test('does not remember anything as of default', async ({ page }) => {
     await page.goto('remember/default')
 
