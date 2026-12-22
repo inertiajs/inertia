@@ -104,23 +104,3 @@ function stringify(value: any, retryValue: () => any, replacer: (key: string, va
     }
   }
 }
-
-export function containsBigInt(value: any, seen: WeakSet<object> = new WeakSet()): boolean {
-  if (typeof value === 'bigint') {
-    return true
-  }
-
-  if (value === null || typeof value !== 'object') {
-    return false
-  }
-
-  if (seen.has(value)) {
-    return false
-  }
-
-  seen.add(value)
-
-  const values = Array.isArray(value) ? value : Object.values(value)
-
-  return values.some((nested) => containsBigInt(nested, seen))
-}

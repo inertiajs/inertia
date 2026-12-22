@@ -19,14 +19,13 @@ import type {
 } from '@inertiajs/core'
 import {
   config,
-  containsBigInt,
   hasFiles,
   http,
   HttpCancelledError,
   HttpResponseError,
   mergeDataIntoQueryString,
   objectToFormData,
-  stringifyJson,
+  toRequestData,
   UseFormUtils,
 } from '@inertiajs/core'
 import { cloneDeep } from 'es-toolkit'
@@ -186,38 +185,38 @@ export default function useHttp<TForm extends FormDataType<TForm>, TResponse = u
     }
 
     setFormState('processing', true)
-    options.onStart?.()
-
-    const transformedData = getTransform()(form.data())
-    const useFormData = hasFiles(transformedData as Record<string, FormDataConvertible>)
-
-    let requestUrl = url
-    let requestData: unknown
-    let contentType: string | undefined
-
-    if (method === 'get') {
-      const [urlWithParams] = mergeDataIntoQueryString(
-        method,
-        url,
-        transformedData as Record<string, FormDataConvertible>,
-      )
-      requestUrl = urlWithParams
-    } else {
-      if (useFormData) {
-        requestData = objectToFormData(
-          transformedData as Record<string, FormDataConvertible>,
-          new FormData(),
-          null,
-          config.get('form.forceIndicesArrayFormatInFormData') ? 'indices' : 'brackets',
-        )
-      } else {
-        // Request handlers run before the body is encoded, so they receive a copy of the form data
-        requestData = containsBigInt(transformedData) ? stringifyJson(transformedData) : cloneDeep(transformedData)
-        contentType = 'application/json'
-      }
-    }
 
     try {
+      options.onStart?.()
+
+      const transformedData = getTransform()(form.data())
+      const useFormData = hasFiles(transformedData as Record<string, FormDataConvertible>)
+
+      let requestUrl = url
+      let requestData: unknown
+      let contentType: string | undefined
+
+      if (method === 'get') {
+        const [urlWithParams] = mergeDataIntoQueryString(
+          method,
+          url,
+          transformedData as Record<string, FormDataConvertible>,
+        )
+        requestUrl = urlWithParams
+      } else {
+        if (useFormData) {
+          requestData = objectToFormData(
+            transformedData as Record<string, FormDataConvertible>,
+            new FormData(),
+            null,
+            config.get('form.forceIndicesArrayFormatInFormData') ? 'indices' : 'brackets',
+          )
+        } else {
+          requestData = toRequestData(transformedData)
+          contentType = 'application/json'
+        }
+      }
+
       const response = await http.getClient().request({
         method,
         url: requestUrl,

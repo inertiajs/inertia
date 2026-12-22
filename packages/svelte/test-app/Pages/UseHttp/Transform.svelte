@@ -17,6 +17,18 @@
 
   let lastTransformResponse: TransformResponse | null = $state(null)
 
+  let transformError = $state('')
+
+  const performFailingTransform = async () => {
+    transformTest.transform(() => {
+      throw new Error('Transform failed')
+    })
+
+    await transformTest.post('/api/transform').catch((error: Error) => {
+      transformError = error.message
+    })
+  }
+
   const performTransform = async () => {
     try {
       transformTest.transform((data) => ({
@@ -56,5 +68,8 @@
         Original Name: {lastTransformResponse.received.original_name}
       </div>
     {/if}
+    <button onclick={performFailingTransform}>Submit with failing transform</button>
+    <p id="transform-error">Error: {transformError}</p>
+    <p id="transform-processing">Processing: {transformTest.processing ? 'yes' : 'no'}</p>
   </section>
 </div>

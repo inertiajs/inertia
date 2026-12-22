@@ -242,6 +242,15 @@ test.describe('useHttp', () => {
       await expect(page.locator('#transform-result')).toContainText('Transformed Email: john@example.com')
       await expect(page.locator('#transform-result')).toContainText('Original Name: John Doe')
     })
+
+    test('it stops processing when the transform callback throws', async ({ page }) => {
+      await page.goto('/use-http/transform')
+
+      await page.getByRole('button', { name: 'Submit with failing transform' }).click()
+
+      await expect(page.locator('#transform-error')).toHaveText('Error: Transform failed')
+      await expect(page.locator('#transform-processing')).toHaveText('Processing: no')
+    })
   })
 
   test.describe('File Uploads', () => {
@@ -657,8 +666,11 @@ test.describe('useHttp', () => {
 
     await page.getByRole('button', { name: 'Submit big integer with handler' }).click()
 
-    await expect(page.locator('#received')).toHaveText('Received: {"user":{"name":"John"},"id":"111222333444555666"}')
-    await expect(page.locator('#handler-data-type')).toHaveText('Handler data type: string')
+    await expect(page.locator('#received')).toHaveText(
+      'Received: {"user":{"name":"Changed by handler"},"id":"111222333444555666"}',
+    )
+    await expect(page.locator('#handler-data-type')).toHaveText('Handler data type: object')
+    await expect(page.locator('#form-name')).toHaveText('Form name: John')
   })
 
   test('it submits the form data as it was at the time of submitting', async ({ page }) => {
