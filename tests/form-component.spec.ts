@@ -119,6 +119,52 @@ test.describe('Form Component', () => {
     })
   })
 
+  test('it tracks hidden input changes in the dirty state', async ({ page }) => {
+    await page.goto('/form-component/hidden-inputs')
+
+    const toggleToken = page.getByRole('button', { name: 'Toggle token' })
+    const toggleOption = page.getByRole('button', { name: 'Toggle option' })
+    const option = page.locator('input[name="options[]"]')
+    await expect(page.getByText('Form is clean')).toBeVisible()
+
+    await toggleToken.click()
+    await expect(page.locator('#token')).toHaveValue('def456')
+    await expect(page.getByText('Form is dirty')).toBeVisible()
+
+    await toggleToken.click()
+    await expect(page.locator('#token')).toHaveValue('abc123')
+    await expect(page.getByText('Form is clean')).toBeVisible()
+
+    await toggleOption.click()
+    await expect(option).toHaveCount(1)
+    await expect(page.getByText('Form is dirty')).toBeVisible()
+
+    await toggleOption.click()
+    await expect(option).toHaveCount(0)
+    await expect(page.getByText('Form is clean')).toBeVisible()
+  })
+
+  test('it tracks checkboxes changed by a synthetic click in the dirty state', async ({ page }) => {
+    await page.goto('/form-component/synthetic-click')
+
+    const toggle = page.getByRole('button', { name: 'Toggle switch' })
+    await expect(page.getByText('Form is clean')).toBeVisible()
+
+    await toggle.click()
+    await expect(page.locator('#switch')).toBeChecked()
+    await expect(page.getByText('Form is dirty')).toBeVisible()
+
+    await toggle.click()
+    await expect(page.locator('#switch')).not.toBeChecked()
+    await expect(page.getByText('Form is clean')).toBeVisible()
+
+    await page.getByLabel('Newsletter').check()
+    await expect(page.getByText('Form is dirty')).toBeVisible()
+
+    await page.getByLabel('Newsletter').uncheck()
+    await expect(page.getByText('Form is clean')).toBeVisible()
+  })
+
   test.describe('Headers', () => {
     test.beforeEach(async ({ page }) => {
       pageLoads.watch(page)
@@ -740,6 +786,20 @@ test.describe('Form Component', () => {
     expect(consoleMessages.errors).toEqual([])
   })
 
+  test('does not throw when a focused field unmounts after a successful submission', async ({ page }) => {
+    consoleMessages.listen(page)
+
+    await page.goto('/form-component/submit-on-enter')
+
+    await page.fill('#message', 'Hello')
+    await page.locator('#message').press('Enter')
+
+    const dump = await shouldBeDumpPage(page, 'post')
+
+    expect(dump.form).toEqual({ message: 'Hello' })
+    expect(consoleMessages.errors).toEqual([])
+  })
+
   test.describe('Cancel On Unmount', () => {
     test('cancels an in-flight submission when the form unmounts', async ({ page }) => {
       await page.goto('/form-component/unmount-cancel/yes')
@@ -771,6 +831,21 @@ test.describe('Form Component', () => {
 
       await expect(page.locator('#events')).toHaveText('onBefore,onCancelToken,onStart,onSuccess,onFinish')
     })
+  })
+
+  test('does not throw when setDefaultsOnSuccess runs after the form unmounted by navigating away', async ({
+    page,
+  }) => {
+    consoleMessages.listen(page)
+
+    await page.goto('/form-component/set-defaults-on-success-navigate')
+    await page.getByRole('button', { name: 'Submit' }).click()
+
+    // The response is another page, so the form unmounts before onSuccess runs setDefaultsOnSuccess,
+    // which used to read new FormData(null) and reject
+    await shouldBeDumpPage(page, 'get')
+    await expect(page.locator('form')).toHaveCount(0)
+    expect(consoleMessages.errors).toEqual([])
   })
 
   test.describe('Methods', () => {
@@ -1602,17 +1677,32 @@ test.describe('Form Component', () => {
       await expect(page).toHaveURL('/prefetch/tags/1')
       await expect.poll(() => requests.requests.length).toBeGreaterThanOrEqual(1)
 
-      // Go back and check product page is still cached
+      // Go back and check product page is still cached. The mouse is still over the user link, so
+      // only count product page requests, not a hover prefetch of the user page
       await page.goBack()
       requests.listen(page)
       await page.getByRole('link', { name: 'Product Tagged Page' }).click()
       await expect(page).toHaveURL('/prefetch/tags/2')
-      expect(requests.requests.length).toBe(0)
+      expect(requests.requests.filter((request) => request.url().endsWith('/prefetch/tags/2'))).toHaveLength(0)
     })
   })
 
   test.describe('React', () => {
     test.skip(process.env.PACKAGE !== 'react', 'Skipping React-specific tests')
+
+    test('it tracks controlled inputs changed without events in the dirty state', async ({ page }) => {
+      await page.goto('/form-component/controlled-input')
+
+      await expect(page.getByText('Form is clean')).toBeVisible()
+
+      await page.getByRole('button', { name: 'Select Netherlands' }).click()
+      await expect(page.locator('#country')).toHaveValue('nl')
+      await expect(page.getByText('Form is dirty')).toBeVisible()
+
+      await page.getByRole('button', { name: 'Clear country' }).click()
+      await expect(page.locator('#country')).toHaveValue('')
+      await expect(page.getByText('Form is clean')).toBeVisible()
+    })
 
     test('it preserves the internal state of child components', async ({ page }) => {
       await page.goto('/form-component/child-component')

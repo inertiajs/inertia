@@ -183,6 +183,14 @@ test.describe('Head component', () => {
     await expect(page).toHaveTitle('Callback Page | replaced')
   })
 
+  test('it passes the decoded title to titleCallback and escapes its return value', async ({ page }) => {
+    await page.goto('/head/title-callback-encoding?withTitleCallback')
+    await expect(page).toHaveTitle("Tom & Jerry's | R&amp;D")
+
+    await page.goto('/server-head/title-callback-encoding?withServerHead&withTitleCallback')
+    await expect(page).toHaveTitle("Tom & Jerry's | R&amp;D")
+  })
+
   test('handles head without title prop', async ({ page }) => {
     await page.goto('/head/without-title')
     await page.waitForTimeout(100)

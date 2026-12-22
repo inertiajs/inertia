@@ -4,6 +4,7 @@
     FormComponentResetSymbol,
     resetFormFields,
     mergeDataIntoQueryString,
+    observeFormChanges,
     type Errors,
     type FormComponentProps,
     type FormComponentRef,
@@ -18,6 +19,7 @@
   import { isEqual } from 'es-toolkit'
   import { type NamedInputEvent, type ValidationConfig, type Validator } from 'laravel-precognition'
   import { onMount } from 'svelte'
+  import { on } from 'svelte/events'
   import { config } from '..'
   import useForm from '../useForm.svelte'
   import { setFormContext } from './formContext'
@@ -124,7 +126,7 @@
   )
 
   export function getFormData(submitter?: FormSubmitter): FormData {
-    return new FormData(formElement, submitter)
+    return formElement ? new FormData(formElement, submitter) : new FormData()
   }
 
   // Convert the FormData to an object because we can't compare two FormData
@@ -138,13 +140,15 @@
     return mergeDataIntoQueryString(_method, _action, getData(submitter), queryStringArrayFormat)
   }
 
-  function updateDirtyState(event: Event) {
-    if (event.type === 'reset' && (event as CustomEvent).detail?.[FormComponentResetSymbol]) {
+  function updateDirtyState(event?: Event) {
+    const isReset = event?.type === 'reset'
+
+    if (isReset && (event as CustomEvent).detail?.[FormComponentResetSymbol]) {
       // When the form is reset programmatically, prevent native reset behavior
       event.preventDefault()
     }
 
-    isDirty = event.type === 'reset' ? false : !isEqual(getData(), formDataToObject(defaultData))
+    isDirty = isReset ? false : !isEqual(getData(), formDataToObject(defaultData))
   }
 
   export function submit(submitter?: FormSubmitter) {
@@ -292,10 +296,14 @@
 
     const formEvents: Array<keyof HTMLElementEventMap> = ['input', 'change', 'reset']
 
-    formEvents.forEach((e) => formElement.addEventListener(e, updateDirtyState))
+    // Removing a focused field fires 'change' while the page is being destroyed, and
+    // on() runs the handler outside the reactive context so updating isDirty is allowed
+    const removeListeners = formEvents.map((e) => on(formElement, e, updateDirtyState))
+    const stopObservingChanges = observeFormChanges(formElement, updateDirtyState)
 
     return () => {
-      formEvents.forEach((e) => formElement?.removeEventListener(e, updateDirtyState))
+      stopObservingChanges()
+      removeListeners.forEach((removeListener) => removeListener())
 
       if (cancelOnUnmount) {
         form.cancel()

@@ -1,22 +1,20 @@
 <?php
 
+use App\Events\ActivityLogged;
+use App\Events\OrderPushed;
+use App\Events\OrderUpdated;
 use App\Http\Requests\BigIntegerFormRequest;
 use App\Http\Requests\PrecognitionFormRequest;
-use App\Models\ChatMessage;
 use App\Models\Todo;
+use App\Models\User;
+use App\Support\LiveDemo;
 use Illuminate\Foundation\Http\Middleware\HandlePrecognitiveRequests;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
-use Laravel\Ai\Enums\Lab;
-use Laravel\Ai\Messages\Message;
-use Laravel\Ai\Messages\MessageRole;
-use Laravel\Ai\Streaming\Events\TextDelta;
-
-use function Laravel\Ai\agent;
 
 /*
 |--------------------------------------------------------------------------
@@ -297,68 +295,6 @@ Route::post('/sleepy/{duration}', function ($duration) {
     return inertia('Article');
 });
 
-Route::post('/messages', function (Request $request) {
-    $data = $request->validate([
-        'message' => ['required', 'string'],
-    ]);
-
-    // Store the new user message
-    $prompt = ChatMessage::create([
-        'type' => 'prompt',
-        'content' => $data['message'],
-    ]);
-
-    /** @var Collection<int, Message> $messages */
-    $messages = ChatMessage::latest('id')
-        ->limit(10)
-        ->get()
-        ->reverse()
-        ->values()
-        ->map(function (ChatMessage $message) use ($prompt) {
-            $content = $message->content;
-
-            if ($message->is($prompt)) {
-                // Tell LLM not to answer too long and don't halucinate
-                $content = "Answer in max. 10 sentences, may be shorter. Code examples allowed when needed. Don't hallucinate, just answer based on the provided context.\n\n".$content;
-            }
-
-            return new Message(
-                $message->type === 'prompt' ? MessageRole::User : MessageRole::Assistant,
-                $content,
-            );
-        });
-
-    $stream = agent(messages: $messages->slice(0, -1))
-        ->stream($messages->last()->content, provider: Lab::Ollama, model: 'gemma3:4b')
-        ->then(function ($response) {
-            if (! blank($response->text)) {
-                ChatMessage::create([
-                    'type' => 'response',
-                    'content' => $response->text,
-                ]);
-            }
-        });
-
-    return response()->stream(function () use ($stream) {
-        foreach ($stream as $event) {
-            if ($event instanceof TextDelta) {
-                yield $event->delta;
-            }
-        }
-    });
-});
-
-Route::get('/chat', function () {
-    if (request()->header('X-Inertia-Partial-Component')) {
-        // Simulate latency for partial reloads
-        usleep(500_000);
-    }
-
-    return inertia('Chat', [
-        'messages' => Inertia::scroll(ChatMessage::latest('id')->cursorPaginate(10)),
-    ]);
-});
-
 Route::get('/photo-grid/{horizontal?}', function ($horizontal = null) {
     if (request()->header('X-Inertia-Partial-Component')) {
         // Simulate latency for partial reloads
@@ -486,6 +422,97 @@ Route::get('/ssr-debug', fn () => inertia('SsrDebug'));
 Route::get('/ssr-debug/window', fn () => inertia('SsrDebug/WindowError'));
 Route::get('/ssr-debug/document', fn () => inertia('SsrDebug/DocumentError'));
 Route::get('/ssr-debug/localstorage', fn () => inertia('SsrDebug/LocalStorageError'));
+
+/*
+|--------------------------------------------------------------------------
+| Live props demo
+|--------------------------------------------------------------------------
+|
+| `composer dev` starts Reverb. Open two browser windows side by side, or trigger
+| the events from the terminal with `php artisan live:broadcast`.
+|
+*/
+
+Route::get('/live', function () {
+    // Private channels need an authenticated user before Laravel will authorize
+    // the subscription, and the playground has no real login
+    if (! Auth::check()) {
+        Auth::login(User::first() ?? User::factory()->create());
+    }
+
+    return Inertia::render('Live', [
+        // Both events feed these props. [OrderUpdated] carries nothing, so the
+        // page reloads them; [OrderPushed] carries their values, so it does not
+        'order' => Inertia::live(fn () => LiveDemo::order(), on: [new OrderUpdated, new OrderPushed]),
+        'stats' => Inertia::live(fn () => LiveDemo::stats(), on: [new OrderUpdated, new OrderPushed]),
+        'activity' => Inertia::live(fn () => LiveDemo::activity(), on: new ActivityLogged, throttle: 4000),
+        'renderedAt' => now()->format('H:i:s'),
+        'socketIdHeader' => Inertia::always(fn () => request()->header('X-Socket-Id')),
+    ]);
+});
+
+Route::post('/live/order', function () {
+    LiveDemo::advanceOrder('everyone');
+
+    broadcast(new OrderUpdated);
+
+    return ['triggeredAt' => now()->format('H:i:s')];
+});
+
+Route::post('/live/order-with-payload', function () {
+    LiveDemo::advanceOrder('payload');
+
+    broadcast(new OrderPushed);
+
+    return ['triggeredAt' => now()->format('H:i:s')];
+});
+
+Route::post('/live/order-to-others', function () {
+    LiveDemo::advanceOrder('to-others');
+
+    broadcast(new OrderUpdated)->toOthers();
+
+    return ['triggeredAt' => now()->format('H:i:s')];
+});
+
+Route::post('/live/activity', function () {
+    LiveDemo::logActivity('Someone left a note');
+
+    broadcast(new ActivityLogged);
+
+    return ['triggeredAt' => now()->format('H:i:s')];
+});
+
+Route::post('/live/both', function () {
+    LiveDemo::advanceOrder('both');
+    LiveDemo::logActivity('Order and activity changed together');
+
+    broadcast(new OrderUpdated);
+    broadcast(new ActivityLogged);
+
+    return ['triggeredAt' => now()->format('H:i:s')];
+});
+
+Route::post('/live/burst', function () {
+    foreach (range(1, 8) as $i) {
+        LiveDemo::advanceOrder("burst {$i}");
+
+        broadcast(new OrderUpdated);
+
+        usleep(150_000);
+    }
+
+    return ['triggeredAt' => now()->format('H:i:s')];
+});
+
+Route::post('/live/reset', function () {
+    LiveDemo::reset();
+
+    broadcast(new OrderUpdated);
+    broadcast(new ActivityLogged);
+
+    return ['triggeredAt' => now()->format('H:i:s')];
+});
 
 Route::get('/big-integers', function () {
     return inertia('BigIntegers', [

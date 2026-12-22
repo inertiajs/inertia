@@ -1,6 +1,14 @@
 import { ActiveVisit, router } from '../index'
 import { page as currentPage } from '../page'
-import { Page, PendingVisit, ReloadOptions, ScrollProp, UseInfiniteScrollDataManager } from '../types'
+import {
+  CancelToken,
+  HttpExceptionResponse,
+  Page,
+  PendingVisit,
+  ReloadOptions,
+  ScrollProp,
+  UseInfiniteScrollDataManager,
+} from '../types'
 
 const MERGE_INTENT_HEADER = 'X-Inertia-Infinite-Scroll-Merge-Intent'
 
@@ -15,7 +23,11 @@ type InfiniteScrollState = {
 }
 
 export type InfiniteScrollPageIdentifier = string | number | null
-export type InfiniteScrollOnCompleteDetails = { page: InfiniteScrollPageIdentifier; completed: boolean }
+export type InfiniteScrollOnCompleteDetails = {
+  page: InfiniteScrollPageIdentifier
+  completed: boolean
+  failed: boolean
+}
 
 export const useInfiniteScrollData = (options: {
   getPropName: () => string
@@ -66,6 +78,9 @@ export const useInfiniteScrollData = (options: {
     state.lastLoadedPage = scrollProp.currentPage
     state.requestCount = 0
   }
+
+  let cancelInFlightRequest: VoidFunction | null = null
+  let flushed = false
 
   const getRememberKey = () => `inertia:infinite-scroll-data:${options.getPropName()}`
 
@@ -139,6 +154,8 @@ export const useInfiniteScrollData = (options: {
 
     state.loading = true
 
+    let failed = false
+
     router.reload({
       preserveErrors: true,
       ...reloadOptions,
@@ -149,6 +166,10 @@ export const useInfiniteScrollData = (options: {
         [MERGE_INTENT_HEADER]: side === 'previous' ? 'prepend' : 'append',
         ...reloadOptions.headers,
       },
+      onCancelToken: (cancelToken: CancelToken) => {
+        cancelInFlightRequest = cancelToken.cancel
+        reloadOptions.onCancelToken?.(cancelToken)
+      },
       onBefore: (visit: PendingVisit) => {
         side === 'next' ? options.onBeforeNextRequest() : options.onBeforePreviousRequest()
         reloadOptions.onBefore?.(visit)
@@ -157,19 +178,38 @@ export const useInfiniteScrollData = (options: {
         options.onBeforeUpdate()
         reloadOptions.onBeforeUpdate?.(page)
       },
+      onHttpException: (response: HttpExceptionResponse) => {
+        failed = true
+
+        return reloadOptions.onHttpException?.(response)
+      },
+      onNetworkError: (error: Error) => {
+        failed = true
+
+        return reloadOptions.onNetworkError?.(error)
+      },
       onSuccess: (page: Page) => {
+        if (flushed) {
+          return
+        }
+
+        // An Inertia response with an error status may still render the page
+        failed = false
         syncStateOnSuccess(side)
         reloadOptions.onSuccess?.(page)
       },
       onFinish: (visit: ActiveVisit) => {
         state.loading = false
+        cancelInFlightRequest = null
 
-        const completed = visit.completed
-        const page = completed ? state.lastLoadedPage : null
+        if (!flushed) {
+          const completed = visit.completed
+          const page = completed ? state.lastLoadedPage : null
 
-        side === 'next'
-          ? options.onCompleteNextRequest(page, { page, completed })
-          : options.onCompletePreviousRequest(page, { page, completed })
+          side === 'next'
+            ? options.onCompleteNextRequest(page, { page, completed, failed })
+            : options.onCompletePreviousRequest(page, { page, completed, failed })
+        }
 
         reloadOptions.onFinish?.(visit)
       },
@@ -182,6 +222,14 @@ export const useInfiniteScrollData = (options: {
   const fetchPrevious = (reloadOptions?: ReloadOptions): void => fetchPage('previous', reloadOptions)
   const fetchNext = (reloadOptions?: ReloadOptions): void => fetchPage('next', reloadOptions)
 
+  // The router only cancels this request when a visit leaves the page, so we also cancel it on unmount.
+  // Its callbacks may still run when the response already arrived, and those should not touch the DOM.
+  const flush = () => {
+    flushed = true
+    removeEventListener()
+    cancelInFlightRequest?.()
+  }
+
   return {
     getLastLoadedPage,
     getPageName,
@@ -191,5 +239,6 @@ export const useInfiniteScrollData = (options: {
     fetchNext,
     fetchPrevious,
     removeEventListener,
+    flush,
   }
 }

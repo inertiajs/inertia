@@ -72,14 +72,12 @@ async function getUserIdsFromDOM(page: Page) {
 async function expectQueryString(page: Page, expectedPage: string) {
   if (expectedPage === '1') {
     // Page 1 removes the page param entirely
-    await page.waitForFunction(() => !window.location.search.includes('page='), {}, { timeout: 1000 })
+    await page.waitForFunction(() => !window.location.search.includes('page='))
     const currentUrl = await page.url()
     expect(currentUrl).not.toContain('page=')
   } else {
     // Other pages should have explicit page param
-    await page.waitForFunction((pageNum: string) => window.location.search.includes(`page=${pageNum}`), expectedPage, {
-      timeout: 1000,
-    })
+    await page.waitForFunction((pageNum: string) => window.location.search.includes(`page=${pageNum}`), expectedPage)
     const currentUrl = await page.url()
     expect(currentUrl).toContain(`page=${expectedPage}`)
   }
@@ -289,6 +287,67 @@ test.describe('Automatic page loading', () => {
     await expect(page.getByText('User 25')).not.toBeVisible()
   })
 
+  test('it exposes a failed request to the slots and retries it on demand', async ({ page }) => {
+    let failures: Array<'network' | 'server'> = ['network', 'server']
+
+    await page.route('**/infinite-scroll/failed-request**', async (route) => {
+      if (!route.request().headers()['x-inertia-partial-data']) {
+        return route.continue()
+      }
+
+      const failure = failures.shift()
+
+      if (failure === 'network') {
+        return route.abort('internetdisconnected')
+      }
+
+      if (failure === 'server') {
+        return route.fulfill({ status: 500, body: 'Server error' })
+      }
+
+      await route.continue()
+    })
+
+    requests.listen(page)
+    await page.goto('/infinite-scroll/failed-request')
+
+    await expect(page.getByText('Failed to load next users.')).toBeVisible()
+    await expect(page.getByText('Next page failed: true')).toBeVisible()
+    await expect(page.getByText('User 5')).toBeVisible()
+    await expect(page.getByText('User 6')).toBeHidden()
+
+    // The end trigger never left the viewport, so scrolling alone doesn't retry
+    await page.mouse.wheel(0, 100)
+    await page.waitForTimeout(500)
+    expect(infiniteScrollRequests()).toHaveLength(1)
+
+    await page.getByRole('button', { name: 'Retry next' }).click()
+    await expect.poll(() => infiniteScrollRequests().length).toBe(2)
+    await expect(page.locator('#inertia-error-dialog')).toBeVisible()
+    await expect(page.getByText('Failed to load next users.')).toBeVisible()
+    await expect(page.getByText('User 6')).toBeHidden()
+
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#inertia-error-dialog')).toBeHidden()
+
+    await page.getByRole('button', { name: 'Retry next' }).click()
+    await expect(page.getByText('User 15')).toBeVisible()
+    await expect(page.getByText('Failed to load next users.')).toBeHidden()
+    await expect(page.getByText('Next page failed: false')).toBeVisible()
+    expect(infiniteScrollRequests()).toHaveLength(4)
+
+    failures = ['network']
+    await page.goto('/infinite-scroll/failed-request?page=3')
+
+    await expect(page.getByText('Failed to load previous users.')).toBeVisible()
+    await expect(page.getByText('User 11')).toBeVisible()
+    await expect(page.getByText('User 10')).toBeHidden()
+
+    await page.getByRole('button', { name: 'Retry previous' }).click()
+    await expect(page.getByText('User 1', { exact: true })).toBeVisible()
+    await expect(page.getByText('Failed to load previous users.')).toBeHidden()
+  })
+
   test('it does not load all pages in reverse mode when content is shorter than the scroll container', async ({
     page,
   }) => {
@@ -347,16 +406,11 @@ test.describe('Automatic page loading', () => {
     await expect(container2.getByText('User 15')).toBeVisible()
     await expect(container2.getByText('User 16')).toBeHidden()
 
-    // Scroll to bottom of first container to check URL synchronization
+    // Scroll into page 2 to check URL synchronization. Stay well clear of the end trigger: stopping
+    // 500px from the bottom left only ~70px of slack and occasionally loaded page 3 on slow runners.
     const currentHeightContainer1 = await container1.evaluate((container) => container.scrollHeight)
-    await scrollElementSmoothTo(container1, currentHeightContainer1 - 500)
-    await page.waitForFunction(
-      () => window.location.search.includes('users1=2'),
-      {},
-      {
-        timeout: 1000,
-      },
-    )
+    await scrollElementSmoothTo(container1, currentHeightContainer1 - 1000)
+    await page.waitForFunction(() => window.location.search.includes('users1=2'))
 
     // expect ?users1=2 in URL, but not users2
     expect(page.url()).toContain('users1=2')
@@ -372,16 +426,10 @@ test.describe('Automatic page loading', () => {
     await expect(container2.getByText('User 30')).toBeVisible()
     await expect(container2.getByText('User 31')).toBeHidden()
 
-    // Scroll to bottom of second container to check URL synchronization
+    // Scroll into page 2 of the second container to check URL synchronization
     const currentHeightContainer2 = await container2.evaluate((container) => container.scrollHeight)
-    await scrollElementSmoothTo(container2, currentHeightContainer2 - 500)
-    await page.waitForFunction(
-      () => window.location.search.includes('users2=2'),
-      {},
-      {
-        timeout: 1000,
-      },
-    )
+    await scrollElementSmoothTo(container2, currentHeightContainer2 - 1000)
+    await page.waitForFunction(() => window.location.search.includes('users2=2'))
 
     // expect both ?users1=2 and users2=2 in URL
     expect(page.url()).toContain('users1=2')
@@ -412,8 +460,6 @@ test.describe('Automatic page loading', () => {
     await scrollToBottom(page)
     await page.waitForFunction(
       () => window.location.search.includes('users1=2') && window.location.search.includes('users2=2'),
-      {},
-      { timeout: 1000 },
     )
     expect(page.url()).toContain('users1=2')
     expect(page.url()).toContain('users2=2')
@@ -421,8 +467,6 @@ test.describe('Automatic page loading', () => {
     await scrollToTop(page)
     await page.waitForFunction(
       () => !window.location.search.includes('users1=') && !window.location.search.includes('users2='),
-      {},
-      { timeout: 1000 },
     )
     expect(page.url()).not.toContain('users1=')
     expect(page.url()).not.toContain('users2=')
@@ -1518,6 +1562,24 @@ test.describe('URL query string management', () => {
 })
 
 test.describe('Scroll position preservation', () => {
+  test('it keeps a container pinned to the bottom when loading previous pages in reverse mode', async ({ page }) => {
+    requests.listen(page)
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await page.goto('/infinite-scroll/reverse-pinned-to-bottom') // 40 users, 5 per page, DESC
+
+    const container = page.locator('[data-testid="scroll-container"]')
+
+    // The page pins the container to its bottom on every mutation, so it should still be there once the
+    // previous pages it loaded to fill the container have been restored
+    await expect.poll(() => container.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+    await expect.poll(() => infiniteScrollRequests().length).toBeGreaterThan(0)
+    await page.waitForTimeout(500)
+
+    const distanceFromBottom = await container.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop)
+
+    expect(distanceFromBottom).toBeLessThan(1)
+  })
+
   test('it maintains scroll position when loading previous pages', async ({ page }) => {
     requests.listen(page)
     await page.goto('/infinite-scroll/trigger-both?page=3')
@@ -1721,12 +1783,10 @@ test.describe('Scrollable container support', () => {
     // Helper function to check URL updates with container scrolling
     const expectQueryStringInContainer = async (expectedPage: string) => {
       if (expectedPage === '1') {
-        await page.waitForFunction(() => !window.location.search.includes('page='), { timeout: 1000 })
+        await page.waitForFunction(() => !window.location.search.includes('page='))
         expect(page.url()).not.toContain('page=')
       } else {
-        await page.waitForFunction((pageNum) => window.location.search.includes(`page=${pageNum}`), expectedPage, {
-          timeout: 1000,
-        })
+        await page.waitForFunction((pageNum) => window.location.search.includes(`page=${pageNum}`), expectedPage)
         expect(page.url()).toContain(`page=${expectedPage}`)
       }
     }
@@ -2487,6 +2547,68 @@ test('it discards an in-flight infinite scroll request when navigating away', as
   expect(consoleMessages.errors).toHaveLength(0)
 })
 
+test('it discards an infinite scroll request that starts while navigating away', async ({ page }) => {
+  test.setTimeout(15_000)
+  consoleMessages.listen(page)
+
+  await page.goto('/infinite-scroll/navigate-away')
+
+  await expect(page.getByText('User 1', { exact: true })).toBeVisible()
+  await expect(page.getByText('User 15')).toBeVisible()
+
+  await page.locator('#leave-slowly').click()
+  await scrollToBottom(page)
+  await expect(page.getByText('Loading...')).toBeVisible()
+
+  await expect(page).toHaveURL('/infinite-scroll/navigate-away/slow-article')
+  await expect(page.getByRole('heading', { name: 'Article Header' })).toBeVisible()
+
+  await page.waitForTimeout(2000)
+
+  expect(consoleMessages.errors).toHaveLength(0)
+
+  await page.goBack()
+
+  await expect(page).toHaveURL('/infinite-scroll/navigate-away')
+  await expect(page.getByText('User 15')).toBeVisible()
+  await expect(page.getByText('User 16')).toBeHidden()
+
+  await scrollToBottom(page)
+  await expect(page.getByText('Loading...')).toBeVisible()
+  await page.waitForResponse('**/infinite-scroll/navigate-away?page=2')
+
+  await expect(page.getByText('User 16')).toBeVisible()
+  await expect(page.getByText('User 30')).toBeVisible()
+  await expect(page.getByText('Loading...')).toBeHidden()
+
+  expect(consoleMessages.errors).toHaveLength(0)
+})
+
+test('it discards an infinite scroll request that starts while navigating to the same page', async ({ page }) => {
+  test.setTimeout(15_000)
+  consoleMessages.listen(page)
+
+  await page.goto('/infinite-scroll/navigate-away')
+
+  await expect(page.getByText('User 1', { exact: true })).toBeVisible()
+  await expect(page.getByText('User 15')).toBeVisible()
+
+  await page.locator('#sort-slowly').click()
+  await scrollToBottom(page)
+  await expect(page.getByText('Loading...')).toBeVisible()
+
+  await expect(page).toHaveURL('/infinite-scroll/navigate-away?order=desc')
+  await expect(page.getByText('User 40')).toBeVisible()
+  await expect(page.getByText('User 26')).toBeVisible()
+
+  await page.waitForTimeout(2000)
+
+  await expect(page.getByText('User 25')).toBeHidden()
+  await expect(page.getByText('User 16')).toBeHidden()
+
+  expect(consoleMessages.errors).toHaveLength(0)
+})
+
 test('it preserves validation errors when InfiniteScroll loads more data', async ({ page }) => {
   await page.goto('/infinite-scroll/preserve-errors')
 
@@ -2537,4 +2659,49 @@ test('it does not crash when InfiniteScroll unmounts before deferred setup runs'
   expect(consoleMessages.messages).toContain('marker mounted')
   expect(consoleMessages.messages).toContain('marker destroyed')
   expect(consoleMessages.errors).toEqual([])
+})
+
+test('it does not crash or remember stale elements when InfiniteScroll unmounts right after its items change', async ({
+  page,
+}) => {
+  consoleMessages.listen(page)
+
+  await page.goto('/infinite-scroll/unmount-after-mutation')
+  await expect(page.getByText('User 1', { exact: true })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Add User and Unmount' }).click()
+  await expect(page.locator('#status')).toHaveText('Mounted: false')
+
+  await page.waitForTimeout(400)
+
+  expect(consoleMessages.errors).toEqual([])
+
+  await page.goto('/infinite-scroll/unmount-after-mutation')
+  await expect(page.getByText('User 1', { exact: true })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Add User and Visit Home' }).click()
+  await page.waitForURL('/')
+  await page.waitForTimeout(400)
+
+  expect(consoleMessages.errors).toEqual([])
+  expect(
+    await page.evaluate(() => window.testing.Inertia.restore('inertia:infinite-scroll-elements:users')),
+  ).toBeUndefined()
+})
+
+test('it does not crash when InfiniteScroll unmounts right after a page load completes', async ({ page }) => {
+  consoleMessages.listen(page)
+
+  await page.goto('/infinite-scroll/unmount-after-load')
+  await expect(page.getByText('User 1', { exact: true })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Load Next and Unmount' }).click()
+  await expect(page.locator('#status')).toHaveText('Mounted: false')
+
+  await page.waitForTimeout(100)
+
+  expect(consoleMessages.errors).toEqual([])
+  expect(
+    await page.evaluate(() => window.testing.Inertia.restore('inertia:infinite-scroll-elements:users')?.['2']),
+  ).toBeUndefined()
 })

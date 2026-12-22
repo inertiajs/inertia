@@ -8,7 +8,7 @@ import {
   HttpResponse,
   HttpResponseHeaders,
 } from './types'
-import { mergeDataIntoQueryString } from './url'
+import { isSameOrigin, mergeDataIntoQueryString } from './url'
 
 function getCookie(name: string): string | null {
   const match = document.cookie.match(new RegExp('(^|;\\s*)(' + name + ')=([^;]*)'))
@@ -117,7 +117,7 @@ export class XhrHttpClient implements HttpClient {
 
       xhr.open(config.method.toUpperCase(), url, true)
 
-      const xsrfToken = getCookie(this.xsrfCookieName)
+      const xsrfToken = isSameOrigin(url) ? getCookie(this.xsrfCookieName) : null
 
       if (xsrfToken) {
         xhr.setRequestHeader(this.xsrfHeaderName, xsrfToken)

@@ -54,7 +54,7 @@ function link(
   initialParams: ActionParameters = {},
 ): ActionReturn<ActionParameters, ActionAttributes> {
   let inFlightCount = 0
-  let hoverTimeout: NodeJS.Timeout
+  let hoverTimeout: ReturnType<typeof setTimeout>
 
   // Variables initialized and controlled by the "update" function
   let prefetchModes: LinkPrefetchOption[] = []
@@ -65,6 +65,20 @@ function link(
   let data
   let baseParams: VisitOptions
   let visitParams: VisitOptions
+
+  // Svelte doesn't call "update" when only the href attribute changes (<a {href} use:inertia>), and when it
+  // does, it calls it before writing the new attributes, which would overwrite the resolved href (with data
+  // merged in). So the link is resolved again whenever the attribute changes.
+  let currentParams = initialParams
+  let resolvedHref: string | null = null
+  const hrefObserver =
+    node.tagName !== 'A' || typeof MutationObserver === 'undefined'
+      ? null
+      : new MutationObserver(() => {
+          if (node.getAttribute('href') !== resolvedHref) {
+            updateAndTrackHref(currentParams)
+          }
+        })
 
   const handleClick = (event: MouseEvent) => {
     if (shouldIntercept(event)) {
@@ -230,7 +244,7 @@ function link(
   function hrefAndData(method: Method, params: ActionParameters) {
     return mergeDataIntoQueryString(
       method,
-      isUrlMethodPair(params.href) ? params.href.url : node.href || params.href || '',
+      isUrlMethodPair(params.href) ? params.href.url : params.href || node.href || '',
       params.data || {},
       params.queryStringArrayFormat || 'brackets',
     )
@@ -287,19 +301,28 @@ function link(
     })
   }
 
+  function updateAndTrackHref(params: ActionParameters = {}) {
+    currentParams = params
+    update(params)
+    // The href this action wrote to the element, so its own write doesn't resolve the link again
+    resolvedHref = node.getAttribute('href')
+  }
+
   function destroy() {
     clearTimeout(hoverTimeout)
     removeEventListeners()
+    hrefObserver?.disconnect()
   }
 
-  update(initialParams)
+  updateAndTrackHref(initialParams)
+  hrefObserver?.observe(node, { attributes: true, attributeFilter: ['href'] })
 
   // TODO: Confirm is this needs to rerun when "prefetchModes" changes
   if (prefetchModes.includes('mount')) {
     prefetch()
   }
 
-  return { update, destroy }
+  return { update: updateAndTrackHref, destroy }
 }
 
 export default link

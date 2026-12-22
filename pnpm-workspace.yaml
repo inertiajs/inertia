@@ -12,4 +12,7 @@ onlyBuiltDependencies:
   - esbuild
 
 overrides:
-  cookie: '>=0.7.0'
+  # GHSA-rj75-hqrm-r3gf: @tailwindcss/typography still depends on postcss-selector-parser 6.x
+  '@tailwindcss/typography>postcss-selector-parser': '^7.1.6'
+  # GHSA-g3hv-75wg-m249: no patched 10.x, nodemon and eslint ranges still exclude 11.x
+  minimatch@<11.0.1: '^11.0.1'

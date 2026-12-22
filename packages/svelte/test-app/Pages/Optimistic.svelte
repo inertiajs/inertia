@@ -32,7 +32,7 @@
 
     addForm
       .optimistic<{ todos: Todo[] }>((props) => ({
-        todos: [...props.todos, { id: Date.now(), name: optimisticName, done: false }],
+        todos: [...props.todos, { id: -(props.todos.length + 1), name: optimisticName, done: false }],
       }))
       .post('/optimistic/todos', {
         preserveScroll: true,

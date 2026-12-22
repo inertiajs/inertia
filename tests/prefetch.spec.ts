@@ -306,6 +306,35 @@ test.describe('UrlMethodPair prefetch support', () => {
   })
 })
 
+test('can prefetch QUERY links to the current page keyed by their data', async ({ page }) => {
+  await page.goto('prefetch/query')
+  await expect(page.locator('#results')).toHaveText('Results for: nothing')
+
+  requests.listen(page)
+
+  const applePrefetch = page.waitForResponse((response) => response.request().method() === 'QUERY')
+  await page.getByRole('button', { name: 'Search Apple' }).hover()
+  const appleResponse = await applePrefetch
+
+  expect(appleResponse.request().headers().purpose).toBe('prefetch')
+  expect(appleResponse.request().postDataJSON()).toEqual({ term: 'apple' })
+
+  const bananaPrefetch = page.waitForResponse((response) => response.request().method() === 'QUERY')
+  await page.getByRole('button', { name: 'Search Banana' }).hover()
+  const bananaResponse = await bananaPrefetch
+
+  expect(bananaResponse.request().postDataJSON()).toEqual({ term: 'banana' })
+  await expect(page.locator('#results')).toHaveText('Results for: nothing')
+
+  await page.getByRole('button', { name: 'Search Apple' }).click()
+  await expect(page.locator('#results')).toHaveText('Results for: apple')
+
+  await page.getByRole('button', { name: 'Search Banana' }).click()
+  await expect(page.locator('#results')).toHaveText('Results for: banana')
+
+  await expect(requests.requests).toHaveLength(2)
+})
+
 test.describe('cancelled prefetches', () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
@@ -777,11 +806,13 @@ test.describe('tags', () => {
 
         await page.goBack()
 
+        // The mouse is still over the previously clicked link, which may prefetch it again on
+        // hover, so the checks below only count requests for the page being opened
         await page.waitForLoadState('networkidle')
         requests.listen(page)
         await page.getByRole('link', { name: 'Product Page 3' }).click()
         await isTagsPage(page, 3)
-        expect(requests.requests.length).toBe(0)
+        expect(requests.requests.filter((request) => request.url().endsWith('/prefetch/tags/3'))).toHaveLength(0)
 
         await page.goBack()
 
@@ -789,7 +820,7 @@ test.describe('tags', () => {
         requests.listen(page)
         await page.getByRole('link', { name: 'Untagged Page 6' }).click()
         await isTagsPage(page, 6)
-        expect(requests.requests.length).toBe(0)
+        expect(requests.requests.filter((request) => request.url().endsWith('/prefetch/tags/6'))).toHaveLength(0)
       })
     })
   })

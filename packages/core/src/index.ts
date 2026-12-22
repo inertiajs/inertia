@@ -7,6 +7,7 @@ export { axiosAdapter } from './axiosHttpClient'
 export { config } from './config'
 export { getInitialPageFromDOM, getScrollableParent } from './domUtils'
 export { hasFiles } from './files'
+export { observeFormChanges } from './formChanges'
 export { objectToFormData } from './formData'
 export { containsBigInt, stringifyJson } from './json'
 export { formDataToObject } from './formObject'
@@ -25,10 +26,13 @@ export {
   type LayoutDefinition,
   type LayoutPropsStore,
 } from './layout'
+export { configureLive } from './live'
 export { shouldIntercept, shouldNavigate } from './navigationEvents'
 export { isPathOrSubPath, partialReloadRequestsProp, partialReloadRequestsSomeProps } from './partialReload'
+export { propRefreshes } from './propRefreshes'
 export { progress, default as setupProgress } from './progress'
 export { FormComponentResetSymbol, resetFormFields } from './resetFormFields'
+export { socketId } from './socketId'
 export { buildSSRBody } from './ssrUtils'
 export * from './types'
 export {

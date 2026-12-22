@@ -1,7 +1,10 @@
 import type { HttpClient, HttpClientOptions, Page } from '@inertiajs/core'
 import { axiosAdapter, type VisitOptions } from '@inertiajs/core'
 import { createInertiaApp, router, type ResolvedComponent } from '@inertiajs/react'
+import { echo } from '@inertiajs/react/echo'
 import { createRoot, hydrateRoot } from 'react-dom/client'
+import { resolveFakeEcho } from './fakeEcho'
+import { fakeLiveTransport } from './fakeLiveTransport'
 import AppLayout from './Layouts/AppLayout'
 import DefaultLayout from './Layouts/DefaultLayout'
 
@@ -25,6 +28,19 @@ function getHttpConfig(): HttpClient | HttpClientOptions | undefined {
 }
 
 createInertiaApp({
+  // Only the live props page has a manifest, and the fake transport registers a
+  // socket id resolver that other tests don't expect
+  ...(window.location.pathname === '/live' && {
+    live: {
+      transport: fakeLiveTransport(),
+      // Opt-in so the tests that rely on the defaults keep their timings
+      ...(params.has('liveThrottle') && { throttle: Number(params.get('liveThrottle')) }),
+      ...(params.get('liveKeepAlive') === '1' && { pauseWhenHidden: false }),
+    },
+  }),
+  ...(window.location.pathname === '/echo-transport' && {
+    live: echo({ resolve: resolveFakeEcho }),
+  }),
   page: window.initialPage,
   resolve: async (name, page) => {
     const pages = import.meta.glob<ResolvedComponent>('./Pages/**/*.tsx', { eager: true })
@@ -39,10 +55,19 @@ createInertiaApp({
       await new Promise((resolve) => setTimeout(resolve, 50))
     }
 
+    if (name === 'Visits/InterruptedVisitHeld') {
+      // Held like a slow lazy chunk, so a newer visit can start while this component is still resolving
+      await new Promise((resolve) => (window.releaseHeldComponent = () => resolve(null)))
+    }
+
     return pages[`./Pages/${name}.tsx`]
   },
   setup({ el, App, props }) {
-    const appElement = <App {...props} />
+    const appElement = params.has('withChildrenRenderPage') ? (
+      <App {...props}>{({ renderPage }) => <div id="app-children">{renderPage()}</div>}</App>
+    ) : (
+      <App {...props} />
+    )
 
     if (el.hasAttribute('data-server-rendered')) {
       hydrateRoot(el, appElement)

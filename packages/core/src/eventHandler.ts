@@ -5,7 +5,7 @@ import { history } from './history'
 import { router } from './index'
 import { page as currentPage } from './page'
 import { Scroll } from './scroll'
-import { GlobalEvent, GlobalEventNames, GlobalEventResult, InternalEvent } from './types'
+import { GlobalEvent, GlobalEventNames, GlobalEventResult, InternalEvent, Page } from './types'
 import { hrefToUrl } from './url'
 
 class EventHandler {
@@ -14,15 +14,18 @@ class EventHandler {
     listener: (...args: any[]) => void
   }[] = []
 
+  protected onWindowScroll = debounce(() => Scroll.onWindowScroll(), 100)
+  protected onScroll = debounce((event: Event) => Scroll.onScroll(event), 100)
+
   public init() {
     if (typeof window !== 'undefined') {
       window.addEventListener('popstate', this.handlePopstateEvent.bind(this))
       window.addEventListener('pageshow', this.handlePageshowEvent.bind(this))
-      window.addEventListener('scroll', debounce(Scroll.onWindowScroll.bind(Scroll), 100), true)
+      window.addEventListener('scroll', this.onWindowScroll, true)
     }
 
     if (typeof document !== 'undefined') {
-      document.addEventListener('scroll', debounce(Scroll.onScroll.bind(Scroll), 100), true)
+      document.addEventListener('scroll', this.onScroll, true)
     }
   }
 
@@ -49,10 +52,20 @@ class EventHandler {
     }
   }
 
-  public onMissingHistoryItem() {
+  public onMissingHistoryItem(outdatedPage?: Page) {
     // At this point, the user has probably cleared the state
     // Mark the current page as cleared so that we don't try to write anything to it.
     currentPage.clear()
+
+    // The page we wrote last may belong to another entry. Replace it with the page this entry holds, so the
+    // reload recovers this entry's remembered state. When we couldn't read the entry, forget it, or
+    // replaceState() skips writing the reloaded page when the server returns that same page again.
+    if (outdatedPage) {
+      history.setCurrent(outdatedPage)
+    } else {
+      history.clearCurrent()
+    }
+
     // Fire an event so that that any listeners can handle this situation
     this.fireInternalEvent('missingHistoryItem')
   }
@@ -79,6 +92,9 @@ class EventHandler {
   }
 
   protected handlePopstateEvent(event: PopStateEvent): void {
+    this.onWindowScroll.cancel()
+    this.onScroll.cancel()
+
     const state = event.state || null
 
     if (state === null) {
@@ -95,20 +111,21 @@ class EventHandler {
       return this.onMissingHistoryItem()
     }
 
+    // Cancel ongoing requests except prefetch requests before decrypting,
+    // so a response that arrives in the meantime can't replace the restored page
+    router.cancelAll({ prefetch: false })
+
     history
       .decrypt(state.page)
       .then((data) => {
         if (currentPage.get().version !== data.version) {
-          this.onMissingHistoryItem()
+          this.onMissingHistoryItem(data)
           return
         }
 
-        // Cancel ongoing requests except prefetch requests
-        router.cancelAll({ prefetch: false })
-
         currentPage.setQuietly(data, { preserveState: false }).then(() => {
           Scroll.restore(history.getScrollRegions())
-          fireNavigateEvent(currentPage.get())
+          fireNavigateEvent(currentPage.get(), { type: 'history' })
 
           const pendingDeferred: Record<string, string[]> = {}
           const pageProps = currentPage.get().props

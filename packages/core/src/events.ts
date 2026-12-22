@@ -31,8 +31,8 @@ export const fireBeforeUpdateEvent: GlobalEventTrigger<'beforeUpdate'> = (page) 
   return fireEvent('beforeUpdate', { detail: { page } })
 }
 
-export const fireNavigateEvent: GlobalEventTrigger<'navigate'> = (page, { cached = false, visitId } = {}) => {
-  return fireEvent('navigate', { detail: { page, cached, visitId } })
+export const fireNavigateEvent: GlobalEventTrigger<'navigate'> = (page, { type, cached = false, visitId }) => {
+  return fireEvent('navigate', { detail: { page, type, cached, visitId } })
 }
 
 export const fireClientVisitEvent: GlobalEventTrigger<'clientVisit'> = (page, { replace, visitId }) => {
@@ -65,4 +65,8 @@ export const fireFlashEvent: GlobalEventTrigger<'flash'> = (flash) => {
 
 export const fireLocationEvent: GlobalEventTrigger<'location'> = (url, versionChange) => {
   return fireEvent('location', { cancelable: true, detail: { url, versionChange } })
+}
+
+export const fireLiveEvent: GlobalEventTrigger<'live'> = (details) => {
+  return fireEvent('live', { cancelable: true, detail: details })
 }

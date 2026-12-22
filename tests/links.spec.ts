@@ -75,6 +75,7 @@ test.describe('methods', () => {
     { method: 'put', label: 'PUT', el: 'button' },
     { method: 'patch', label: 'PATCH', el: 'button' },
     { method: 'delete', label: 'DELETE', el: 'button' },
+    { method: 'query', label: 'QUERY', el: 'button' },
     { method: 'post', label: 'OBJECT', el: 'button' },
     { method: 'post', label: 'OBJECT METHOD OVERRIDE', el: 'button' },
   ] as const
@@ -144,6 +145,7 @@ test.describe('data', () => {
       { method: 'put', label: 'PUT', form: { baz: 'put' } },
       { method: 'patch', label: 'PATCH', form: { foo: 'patch' } },
       { method: 'delete', label: 'DELETE', form: { bar: 'delete' } },
+      { method: 'query', label: 'QUERY', form: { baz: 'query' } },
     ] as const
 
     data.forEach(({ method, label, form }) => {
@@ -508,6 +510,35 @@ test.describe('preserve scroll', () => {
     await expect(page.getByText('Slot scroll position is 0 & 0')).toBeVisible()
   })
 
+  test('restores the document scroll position when pressing the back button right after scrolling', async ({
+    page,
+  }) => {
+    await page.getByRole('link', { exact: true, name: 'Reset Scroll' }).click()
+
+    await expect(page).toHaveURL('/links/preserve-scroll-false-page-two?foo=bar')
+    await expect(page.getByText('Foo is now bar')).toBeVisible()
+
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          window.addEventListener('scroll', () => resolve(), { once: true })
+          window.scrollTo(0, 20)
+        }),
+    )
+    await page.evaluate(() => {
+      // Delay the scroll restore past the scroll debounce, like on a slow device
+      window.requestAnimationFrame = (callback) => window.setTimeout(() => callback(performance.now()), 200)
+    })
+    await page.goBack()
+
+    await expect(page).toHaveURL('/links/preserve-scroll-false')
+    await expect(page.getByText('Foo is now default')).toBeVisible()
+
+    await page.waitForFunction(
+      () => document.documentElement.scrollTop === 7 && document.documentElement.scrollLeft === 5,
+    )
+  })
+
   test('does not restore untracked scroll regions when returning true from a preserveScroll callback', async ({
     page,
   }) => {
@@ -631,7 +662,8 @@ test.describe('enabled', () => {
     test.skip(browserName === 'firefox', 'Firefox on Linux auto-adjusts scroll on content change')
 
     consoleMessages.listen(page)
-    await page.getByTestId('preserve-callback').click()
+    // The link sits partly off-screen, and a real click would scroll it into view first
+    await page.getByTestId('preserve-callback').dispatchEvent('click')
 
     await expect(page).toHaveURL('/links/preserve-scroll-page-two?foo=baz')
     await expect(page.getByText('Foo is now baz')).toBeVisible()
@@ -688,6 +720,11 @@ test.describe('enabled', () => {
 
     const bottomScrollPosition = await page.evaluate(() => document.documentElement.scrollTop)
     expect(bottomScrollPosition).toBeGreaterThan(500)
+
+    await page.waitForFunction(
+      (expectedPosition) => window.history.state?.documentScrollPosition?.top === expectedPosition,
+      bottomScrollPosition,
+    )
 
     await page.getByTestId('home').click()
 
@@ -850,6 +887,14 @@ test.describe('URL fragment navigation (& automatic scrolling)', () => {
     await page.getByRole('button', { exact: true, name: 'Update scroll positions' }).click()
     await expect(page.getByText('Document scroll position is 0 & 0')).toBeVisible()
   })
+
+  test('scrolls to the fragment element with a non-ASCII id when clicking a plain anchor', async ({ page }) => {
+    await page.getByRole('link', { exact: true, name: 'Non-ASCII fragment anchor' }).click()
+    await expect(page).toHaveURL(`/links/url-fragments#${encodeURIComponent('café')}`)
+    await waitForFragmentScroll(page)
+    await page.getByRole('button', { exact: true, name: 'Update scroll positions' }).click()
+    await expect(page.getByText('Document scroll position is 0 & 0')).not.toBeVisible()
+  })
 })
 
 test.describe('scroll', () => {
@@ -859,6 +904,15 @@ test.describe('scroll', () => {
 
     const scrollTop = await page.evaluate(() => document.documentElement.scrollTop)
     expect(scrollTop).toBeGreaterThan(500)
+  })
+
+  test('scrolls to the fragment with a non-ASCII id on initial page load', async ({ page }) => {
+    await page.goto('/links/url-fragments#café')
+    await expect(page.getByText('This is the element with id')).toHaveCount(2)
+    await waitForFragmentScroll(page)
+
+    const scrollTop = await page.evaluate(() => document.documentElement.scrollTop)
+    expect(scrollTop).toBeGreaterThan(0)
   })
 
   test('does not scroll when clicking the same fragment link', async ({ page }) => {
@@ -1034,6 +1088,7 @@ test.describe('"as" attribute', () => {
     { method: 'put', label: 'PUT' },
     { method: 'patch', label: 'PATCH' },
     { method: 'delete', label: 'DELETE' },
+    { method: 'query', label: 'QUERY' },
   ] as const
 
   data.forEach(({ method, label }) => {
@@ -1257,6 +1312,33 @@ test.describe('reactivity', () => {
     await expect(link).toHaveAttribute('href', /\/something-else$/)
   })
 
+  test('will render and visit the updated href', async ({ page }) => {
+    await page.goto('/links/href-change')
+
+    await page.getByRole('button', { name: 'Change URL' }).click()
+    await expect(page.getByRole('link', { name: 'The Data Link' })).toHaveAttribute(
+      'href',
+      /\/dump\/get\?step=two&page=2$/,
+    )
+    await page.getByRole('link', { name: 'The Link', exact: true }).click()
+
+    const dump = await shouldBeDumpPage(page, 'get')
+    await expect(dump.query).toEqual({ step: 'two' })
+  })
+
+  test('will prefetch the updated href', async ({ page }) => {
+    await page.goto('/links/href-change')
+
+    await page.getByRole('button', { name: 'Change URL' }).click()
+
+    const prefetchRequest = page.waitForRequest(
+      (request) => request.url().includes('/dump/get') && request.headers().purpose === 'prefetch',
+    )
+    await page.getByRole('link', { name: 'The Prefetch Link' }).hover()
+
+    expect(new URL((await prefetchRequest).url()).searchParams.get('step')).toBe('two')
+  })
+
   test('will update the method, href, data, and headers when props are updated', async ({ page }) => {
     await page.goto('/links/reactivity')
 
@@ -1331,6 +1413,13 @@ test.describe('path traversal', () => {
 
     await page.getByRole('link', { name: 'Up three levels' }).click()
     await expect(page).toHaveURL('/')
+  })
+
+  test('it goes one level down with a relative path', async ({ page }) => {
+    await page.goto('/links/sub/')
+
+    await page.getByRole('link', { name: 'Down one level' }).click()
+    await expect(page).toHaveURL('/links/sub/sub')
   })
 })
 

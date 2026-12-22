@@ -54,11 +54,11 @@ export function mergeDataIntoQueryString<T extends RequestPayload>(
   const hasHost = urlHasProtocol(href.toString())
   const hasAbsolutePath = hasHost || href.toString().startsWith('/') || href.toString() === ''
   const hasRelativePath = !hasAbsolutePath && !href.toString().startsWith('#') && !href.toString().startsWith('?')
-  const hasRelativePathWithDotPrefix = /^[.]{1,2}([/]|$)/.test(href.toString())
   const hasSearch = href.toString().includes('?') || hasDataForQueryString
   const hasHash = href.toString().includes('#')
+  const isServer = typeof window === 'undefined'
 
-  const url = new URL(href.toString(), typeof window === 'undefined' ? 'http://localhost' : window.location.toString())
+  const url = new URL(href.toString(), isServer ? 'http://localhost' : window.location.toString())
 
   if (hasDataForQueryString) {
     // If the original URL contains indices notation (e.g. [0], [1]), preserve it.
@@ -67,11 +67,13 @@ export function mergeDataIntoQueryString<T extends RequestPayload>(
     url.search = queryString.stringify({ ...queryString.parse(url.search), ...data }, arrayFormat)
   }
 
+  // There's no current page to resolve against on the server, so relative and empty paths are kept as written
+  const path = isServer && (hasRelativePath || href.toString() === '') ? href.toString().split(/[?#]/)[0] : url.pathname
+
   return [
     [
       hasHost ? `${url.protocol}//${url.host}` : '',
-      hasAbsolutePath ? url.pathname : '',
-      hasRelativePath ? url.pathname.substring(hasRelativePathWithDotPrefix ? 0 : 1) : '',
+      hasAbsolutePath || hasRelativePath ? path : '',
       hasSearch ? url.search : '',
       hasHash ? url.hash : '',
     ].join(''),
@@ -117,6 +119,10 @@ export function resolveUrlMethodPairComponent(pair: UrlMethodPair): string | nul
   }
 
   return pair.component
+}
+
+export function isSameOrigin(url: string): boolean {
+  return new URL(url, window.location.href).origin === window.location.origin
 }
 
 export function urlHasProtocol(url: string): boolean {
