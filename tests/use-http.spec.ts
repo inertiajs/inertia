@@ -250,6 +250,7 @@ test.describe('useHttp', () => {
 
       await expect(page.locator('#transform-error')).toHaveText('Error: Transform failed')
       await expect(page.locator('#transform-processing')).toHaveText('Processing: no')
+      await expect(page.locator('#transform-callbacks')).toHaveText('Callbacks: onFinish')
     })
   })
 

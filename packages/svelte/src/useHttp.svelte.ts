@@ -186,6 +186,8 @@ export default function useHttp<TForm extends FormDataType<TForm>, TResponse = u
 
     setFormState('processing', true)
 
+    let requestStarted = false
+
     try {
       options.onStart?.()
 
@@ -216,6 +218,8 @@ export default function useHttp<TForm extends FormDataType<TForm>, TResponse = u
           contentType = 'application/json'
         }
       }
+
+      requestStarted = true
 
       const response = await http.getClient().request({
         method,
@@ -282,7 +286,9 @@ export default function useHttp<TForm extends FormDataType<TForm>, TResponse = u
         throw new HttpCancelledError('Request was cancelled', url)
       }
 
-      options.onNetworkError?.(error instanceof Error ? error : new Error('Unknown error'))
+      if (requestStarted) {
+        options.onNetworkError?.(error instanceof Error ? error : new Error('Unknown error'))
+      }
 
       throw error
     } finally {

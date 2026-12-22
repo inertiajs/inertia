@@ -18,15 +18,25 @@
   let lastTransformResponse: TransformResponse | null = $state(null)
 
   let transformError = $state('')
+  let transformCallbacks: string[] = $state([])
 
   const performFailingTransform = async () => {
     transformTest.transform(() => {
       throw new Error('Transform failed')
     })
 
-    await transformTest.post('/api/transform').catch((error: Error) => {
-      transformError = error.message
-    })
+    await transformTest
+      .post('/api/transform', {
+        onNetworkError: () => {
+          transformCallbacks.push('onNetworkError')
+        },
+        onFinish: () => {
+          transformCallbacks.push('onFinish')
+        },
+      })
+      .catch((error: Error) => {
+        transformError = error.message
+      })
   }
 
   const performTransform = async () => {
@@ -71,5 +81,6 @@
     <button onclick={performFailingTransform}>Submit with failing transform</button>
     <p id="transform-error">Error: {transformError}</p>
     <p id="transform-processing">Processing: {transformTest.processing ? 'yes' : 'no'}</p>
+    <p id="transform-callbacks">Callbacks: {transformCallbacks.join(', ')}</p>
   </section>
 </div>

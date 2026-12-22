@@ -40,6 +40,8 @@ describe('toRequestData', () => {
     ['a Blob', new Blob(['raw'])],
     ['an ArrayBuffer', new ArrayBuffer(1)],
     ['an array buffer view', new Uint8Array(1)],
+    ['a ReadableStream', new ReadableStream()],
+    ['a FormData from another realm', { [Symbol.toStringTag]: 'FormData' }],
   ])('leaves %s untouched', (_type, data) => {
     expect(toRequestData(data)).toBe(data)
   })

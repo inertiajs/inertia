@@ -18,10 +18,13 @@ export function isRawRequestBody(value: unknown): value is XMLHttpRequestBodyIni
 /**
  * Request handlers run before the body is encoded, so JSON data is handed over
  * as a copy that no longer changes along with the original. Big integers become
- * their digits, since the HTTP clients would throw on a BigInt.
+ * their digits, since the HTTP clients would throw on a BigInt. Anything other
+ * than an object or array may be a body the client knows how to send as is.
  */
 export function toRequestData(data: unknown): unknown {
-  if (data === null || typeof data !== 'object' || isRawRequestBody(data)) {
+  const type = Object.prototype.toString.call(data)
+
+  if (type !== '[object Object]' && type !== '[object Array]') {
     return data
   }
 
