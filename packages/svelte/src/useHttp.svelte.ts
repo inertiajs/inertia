@@ -211,8 +211,8 @@ export default function useHttp<TForm extends FormDataType<TForm>, TResponse = u
           config.get('form.forceIndicesArrayFormatInFormData') ? 'indices' : 'brackets',
         )
       } else {
-        // Mirror router visits: send an object, and serialize big integers as their digits
-        requestData = containsBigInt(transformedData) ? stringifyJson(transformedData) : transformedData
+        // Request handlers run before the body is encoded, so they receive a copy of the form data
+        requestData = containsBigInt(transformedData) ? stringifyJson(transformedData) : cloneDeep(transformedData)
         contentType = 'application/json'
       }
     }
