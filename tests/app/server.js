@@ -1371,6 +1371,39 @@ app.get('/encrypted-history/logout', (req, res) => {
   })
 })
 
+// The test app shares the history cookie across *.app.localhost, so the session is shared there too
+const historyCookieAuth = (req, value) =>
+  `history-cookie-auth=${value}; Path=/${req.hostname.endsWith('.app.localhost') ? '; Domain=app.localhost' : ''}`
+
+app.get('/history-cookie/sign-in', (req, res) => {
+  res.setHeader('Set-Cookie', historyCookieAuth(req, '1'))
+  inertia.render(req, res, {
+    component: 'EncryptedHistory/Page',
+    props: { title: 'Signed in' },
+    encryptHistory: true,
+  })
+})
+
+// Guests get the login page at the same URL, so a back navigation keeps the history entry of the account page
+app.get('/history-cookie/account', (req, res) => {
+  const signedIn = /(?:^|;\s*)history-cookie-auth=1(?:;|$)/.test(req.headers.cookie || '')
+
+  inertia.render(req, res, {
+    component: 'EncryptedHistory/Page',
+    props: signedIn ? { title: 'Account', token: randomUUID() } : { title: 'Log in' },
+    encryptHistory: true,
+  })
+})
+
+app.get('/history-cookie/logout', (req, res) => {
+  res.setHeader('Set-Cookie', historyCookieAuth(req, '; Max-Age=0'))
+  inertia.render(req, res, {
+    component: 'EncryptedHistory/Page',
+    props: { title: 'Logged out' },
+    clearHistory: true,
+  })
+})
+
 app.get('/history/held-deferred/:page', (req, res) => {
   if (req.params.page !== 'post' || !req.headers['x-inertia-partial-data']) {
     return inertia.render(req, res, {

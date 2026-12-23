@@ -329,6 +329,8 @@ export class Router {
     }
 
     const sendRequest = () => {
+      history.discardStaleKey()
+
       const prefetched = prefetchedRequests.get(requestParams)
 
       if (prefetched) {

@@ -1,9 +1,9 @@
 import { cloneDeep, isEqual } from 'es-toolkit'
-import { decryptHistory, encryptHistory, historySessionStorageKeys } from './encryption'
+import { clearHistoryKey, decryptHistory, discardStaleHistoryKey, encryptHistory } from './encryption'
 import { eventHandler } from './eventHandler'
 import { page as currentPage } from './page'
+import { prefetchedRequests } from './prefetched'
 import Queue from './queue'
-import { SessionStorage } from './sessionStorage'
 import { Page, ScrollRegion } from './types'
 
 const isServer = typeof window === 'undefined'
@@ -17,6 +17,8 @@ class History {
   protected current: Partial<Page> = {}
   // We need initialState for `restore`
   protected initialState: Partial<Page> | null = null
+  protected hasEncryptedPage = false
+  protected showsStalePage = false
 
   public remember(data: unknown, key: string): void {
     this.replaceState({
@@ -79,12 +81,36 @@ class History {
     }
   }
 
-  protected getPageData(page: Page): Promise<Page | ArrayBuffer> {
+  protected getPageData(page: Page, replace = false): Promise<Page | ArrayBuffer> {
     const pageWithClonedProps = this.clonePageProps(page)
 
+    if (!page.encryptHistory) {
+      return Promise.resolve(pageWithClonedProps)
+    }
+
+    this.discardStaleKey()
+
+    // The page on screen predates the clear, so its entry can't be decrypted until a new page is pushed
+    if (replace && this.showsStalePage) {
+      return Promise.resolve(new ArrayBuffer(0))
+    }
+
+    this.showsStalePage = false
+    this.hasEncryptedPage = true
+
     return new Promise((resolve) => {
-      return page.encryptHistory ? encryptHistory(pageWithClonedProps).then(resolve) : resolve(pageWithClonedProps)
+      encryptHistory(pageWithClonedProps).then(resolve)
     })
+  }
+
+  // History was cleared in another tab or on another subdomain, so nothing this tab still holds may be restored
+  public discardStaleKey(): void {
+    if (!discardStaleHistoryKey()) {
+      return
+    }
+
+    prefetchedRequests.removeAll()
+    this.showsStalePage = this.hasEncryptedPage
   }
 
   public processQueue(): Promise<void> {
@@ -97,6 +123,8 @@ class History {
     }
 
     const pageData = page ?? window.history.state?.page
+
+    this.discardStaleKey()
 
     return this.decryptPageData(pageData).then((data) => {
       if (!data) {
@@ -186,7 +214,7 @@ class History {
     this.current = page
 
     queue.add(() => {
-      return this.getPageData(page).then((data) => {
+      return this.getPageData(page, true).then((data) => {
         // Defer history.replaceState to the next event loop tick to prevent timing conflicts.
         // Ensure any previous history.pushState completes before replaceState is executed.
         const doReplace = () => this.doReplaceState({ page: data }, page.url).then(() => cb?.())
@@ -303,8 +331,7 @@ class History {
   }
 
   public clear() {
-    SessionStorage.remove(historySessionStorageKeys.key)
-    SessionStorage.remove(historySessionStorageKeys.iv)
+    clearHistoryKey()
   }
 
   public setCurrent(page: Page): void {

@@ -812,6 +812,13 @@ export type InertiaAppConfig = {
     cacheFor: CacheForOption | CacheForOption[]
     hoverDelay: number
   }
+  history: {
+    /**
+     * Clearing history in one tab also clears it in the other tabs, through an `inertia_history`
+     * cookie. Pass a domain such as `.example.com` to include its subdomains.
+     */
+    clearAcrossTabs: boolean | string
+  }
   nonce?: string
   visitOptions?: (href: string, options: VisitOptions) => VisitOptions
 }
