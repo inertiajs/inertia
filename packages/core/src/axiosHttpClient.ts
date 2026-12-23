@@ -1,5 +1,6 @@
 import { HttpCancelledError, HttpNetworkError, HttpResponseError } from './httpErrors'
 import { httpHandlers } from './httpHandlers'
+import { toRequestData } from './requestData'
 import { HttpClient, HttpProgressEvent, HttpRequestConfig, HttpResponse, HttpResponseHeaders } from './types'
 
 type AxiosProgressEvent = {
@@ -135,7 +136,7 @@ export class AxiosHttpClient implements HttpClient {
       const response = await axios({
         method: config.method,
         url: config.url,
-        data: config.data,
+        data: toRequestData(config.data),
         params: config.params,
         headers: headers as Record<string, string>,
         signal: config.signal,

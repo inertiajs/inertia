@@ -48,6 +48,7 @@
     class="preserve-callback"
     data-testid="preserve-callback">Preserve Scroll (Callback)</a
   >
+  <br />
   <a
     href="/links/preserve-scroll-false-page-two"
     use:inertia={{ preserveScroll: preserveCallbackFalse, data: { foo: 'foo' } }}

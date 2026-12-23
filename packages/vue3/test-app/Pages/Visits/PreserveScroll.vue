@@ -76,6 +76,7 @@ const preserveGetFalse = () => {
 
     <a href="#" @click.prevent="preserve" class="preserve">Preserve Scroll</a>
     <a href="#" @click.prevent="preserveFalse" class="reset">Reset Scroll</a>
+    <br />
     <a href="#" @click.prevent="preserveCallback" class="preserve-callback">Preserve Scroll (Callback)</a>
     <br />
     <a href="#" @click.prevent="preserveCallbackFalse" class="reset-callback">Reset Scroll (Callback)</a>

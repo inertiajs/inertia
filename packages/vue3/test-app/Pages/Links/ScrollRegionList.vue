@@ -20,7 +20,7 @@ const users = Array.from({ length: 10 }, (_, i) => ({ id: i + 1, name: `User ${i
       <span class="text">Scrollable list with scroll region</span>
       <div class="user-text">Clicked user: {{ user_id || 'none' }}</div>
 
-      <div v-for="user in users" :key="user.id" style="padding: 20px; border-bottom: 1px solid #ccc">
+      <div v-for="user in users" :key="user.id" style="padding: 10px; border-bottom: 1px solid #ccc">
         <div style="margin-bottom: 10px; width: 500px">{{ user.name }}</div>
         <button @click="navigate(user.id)">Default</button>
         <button @click="navigate(user.id, { preserveScroll: true })">Preserve True</button>
