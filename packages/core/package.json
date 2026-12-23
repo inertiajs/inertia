@@ -88,7 +88,7 @@
   },
   "dependencies": {
     "@jridgewell/trace-mapping": "^0.3.31",
-    "es-toolkit": "^1.33.0",
+    "es-toolkit": "^1.54.0",
     "laravel-precognition": "^2.1.1"
   },
   "peerDependencies": {
@@ -101,7 +101,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.10.13",
-    "axios": "^1.20.0",
+    "axios": "^1.22.0",
     "es-check": "^9.6.4",
     "esbuild": "^0.28.1",
     "esbuild-node-externals": "^1.23.1",
