@@ -81,6 +81,7 @@
 
   <a href={'#'} onclick={preserve} class="preserve">Preserve Scroll</a>
   <a href={'#'} onclick={preserveFalse} class="reset">Reset Scroll</a>
+  <br />
   <a href={'#'} onclick={preserveCallback} class="preserve-callback">Preserve Scroll (Callback)</a>
   <br />
   <a href={'#'} onclick={preserveCallbackFalse} class="reset-callback">Reset Scroll (Callback)</a>

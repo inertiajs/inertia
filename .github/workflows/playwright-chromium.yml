@@ -5,11 +5,35 @@ permissions:
   contents: read
 
 jobs:
+  playwright-version:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    name: Playwright version
+    timeout-minutes: 5
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get Playwright Version
+        id: version
+        run: |
+          version=$(sed -nE "s/^  '@playwright\/test@([0-9.]+)':$/\1/p" pnpm-lock.yaml | head -n 1)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   test-chromium:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    needs: playwright-version
     name: Chromium (${{ matrix.adapter }}${{ matrix.http == 'axios' && ', axios' || '' }}${{ matrix.svelte-async == 'true' && ', async' || '' }})
     timeout-minutes: 15
     runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}-noble
+      options: --user 1001 --ipc=host
     strategy:
       matrix:
         adapter: ['vue', 'react', 'svelte']
@@ -46,27 +70,6 @@ jobs:
       - name: Build Inertia
         run: pnpm -r --filter './packages/{core,vite}' --filter './packages/${{ matrix.adapter }}*' build
 
-      - name: Get Playwright Version
-        id: playwright-version
-        run: |
-          version=$(node -e "console.log(require('@playwright/test/package.json').version)")
-          echo "version=$version" >> $GITHUB_OUTPUT
-
-      - name: Cache Playwright Browsers
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: playwright-cache
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-chromium-${{ steps.playwright-version.outputs.version }}
-
-      - name: Install Playwright Browsers
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: pnpm playwright install --with-deps chromium
-
-      - name: Install Playwright Dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
-
       - name: Run Playwright Tests
         run: pnpm test:${{ matrix.adapter }}
         env:
@@ -82,9 +85,13 @@ jobs:
 
   test-chromium-ssr:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    needs: playwright-version
     name: Chromium SSR (Node ${{ matrix.node-version }})
     timeout-minutes: 15
     runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}-noble
+      options: --user 1001 --ipc=host
     strategy:
       matrix:
         node-version: ['22.x', '24.x', '26.x', 'latest']
@@ -110,27 +117,6 @@ jobs:
 
       - name: Build Inertia
         run: pnpm build:all
-
-      - name: Get Playwright Version
-        id: playwright-version
-        run: |
-          version=$(node -e "console.log(require('@playwright/test/package.json').version)")
-          echo "version=$version" >> $GITHUB_OUTPUT
-
-      - name: Cache Playwright Browsers
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: playwright-cache
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-chromium-${{ steps.playwright-version.outputs.version }}
-
-      - name: Install Playwright Browsers
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: pnpm playwright install --with-deps chromium
-
-      - name: Install Playwright Dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
 
       - name: Run Playwright SSR Tests (vue)
         id: vue
