@@ -721,6 +721,11 @@ test.describe('enabled', () => {
     const bottomScrollPosition = await page.evaluate(() => document.documentElement.scrollTop)
     expect(bottomScrollPosition).toBeGreaterThan(500)
 
+    await page.waitForFunction(
+      (expectedPosition) => window.history.state?.documentScrollPosition?.top === expectedPosition,
+      bottomScrollPosition,
+    )
+
     await page.getByTestId('home').click()
 
     await expect(page).toHaveURL('/')
