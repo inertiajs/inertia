@@ -24,7 +24,7 @@ declare module '@inertiajs/core' {
 
 declare module 'vue' {
   export interface HTMLAttributes {
-    'head-key'?: string
+    'head-key'?: string | number | undefined
   }
 
   export interface ComponentCustomProperties {
