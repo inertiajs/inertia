@@ -1,0 +1,52 @@
+name: Quality
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Quality
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 11.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Inertia
+        id: build
+        run: pnpm build:all
+
+      - name: Type-check test apps
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm type-check:test-app
+
+      - name: Lint test apps
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm lint:test-app
+
+      # These checks overwrite the regular builds, so they run last and core goes after the adapters that bundle it
+      - name: Validate ES2022 compatibility of adapters
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm -r --filter './packages/{react,svelte,vue3}' es2022-check
+
+      - name: Validate ES2022 compatibility of core
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm --filter './packages/core' es2022-check

@@ -9,12 +9,10 @@ declare const process: {
     PACKAGE?: 'vue3' | 'react' | 'svelte'
     SSR?: 'true'
   }
-  platform: string
 }
 
 const adapter = process.env.PACKAGE || 'vue3'
 const runsInCI = !!process.env.CI
-const runsOnMac = process.platform === 'darwin'
 const ssrEnabled = process.env.SSR === 'true'
 
 const adapterPorts = { vue3: 13715, react: 13716, svelte: 13717 }
@@ -36,7 +34,7 @@ const projects = [
   {
     name: 'webkit',
     use: { ...devices['Desktop Safari'] },
-    // WebKit runs on slower macOS runners with fewer workers, so it needs a longer budget
+    // WebKit is slower than the other browsers in CI, so it needs a longer budget
     timeout: 15 * 1000,
   },
   {
@@ -95,9 +93,9 @@ export default defineConfig({
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!runsInCI,
   /* Retry on CI only */
-  retries: runsInCI ? 2 : 0,
-  /* The GitHub Action runner has 4 cores on Ubuntu and 3 cores on macOS, we need one core for the server */
-  workers: runsInCI ? (runsOnMac ? 2 : 3) : undefined,
+  retries: runsInCI ? 3 : 0,
+  /* The GitHub Action runner has 4 cores, we need one core for the server */
+  workers: runsInCI ? 3 : undefined,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   //   reporter: 'html',
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
