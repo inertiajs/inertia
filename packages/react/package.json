@@ -90,7 +90,7 @@
   },
   "dependencies": {
     "@inertiajs/core": "workspace:*",
-    "es-toolkit": "^1.33.0",
+    "es-toolkit": "^1.53.1",
     "laravel-precognition": "^2.1.1"
   }
 }

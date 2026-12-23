@@ -88,7 +88,7 @@
   },
   "dependencies": {
     "@jridgewell/trace-mapping": "^0.3.31",
-    "es-toolkit": "^1.33.0",
+    "es-toolkit": "^1.53.1",
     "laravel-precognition": "^2.1.1"
   },
   "peerDependencies": {
