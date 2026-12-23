@@ -97,6 +97,13 @@ class CurrentPage {
 
     const pendingDeferredProps = this.pendingDeferredProps
 
+    // A newer page may still load our deferred props, but those of a cancelled or dropped visit shouldn't outlive it
+    const releasePendingDeferredProps = () => {
+      if (this.pendingDeferredProps === pendingDeferredProps) {
+        this.pendingDeferredProps = previousPendingDeferredProps
+      }
+    }
+
     this.componentId = {}
 
     const componentId = this.componentId
@@ -108,9 +115,8 @@ class CurrentPage {
 
     return this.resolve(page.component, page).then((component) => {
       if (componentId !== this.componentId || isCancelled()) {
-        // A newer page may still load our deferred props, but those of a cancelled visit shouldn't outlive it
-        if (isCancelled() && this.pendingDeferredProps === pendingDeferredProps) {
-          this.pendingDeferredProps = previousPendingDeferredProps
+        if (isCancelled()) {
+          releasePendingDeferredProps()
         }
 
         // Component has changed or the visit was cancelled since we started resolving this component, bail
@@ -143,10 +149,7 @@ class CurrentPage {
       ).then((dropped) => {
         // Back or Forward restored another entry before this page was written to history, so that entry stays
         if (dropped) {
-          // The dropped page's deferred props shouldn't outlive it either
-          if (this.pendingDeferredProps === pendingDeferredProps) {
-            this.pendingDeferredProps = previousPendingDeferredProps
-          }
+          releasePendingDeferredProps()
 
           return false
         }

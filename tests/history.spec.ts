@@ -586,7 +586,6 @@ test('it does not continue an instant visit whose placeholder page the back butt
   await page.waitForURL('/history/prefetch/dashboard')
   await expect(page.getByText('This is the dashboard page.')).toBeVisible()
 
-  // Holding the encryption keeps the placeholder page's history entry queued
   await holdNextEncryption(page)
   await page.evaluate(() =>
     window.testing.Inertia.visit('/history/prefetch/settings', { component: 'History/Prefetch' }),
@@ -617,7 +616,6 @@ test('it does not push a page that is still being encrypted when the back button
 
   consoleMessages.listen(page)
 
-  // Holding the encryption keeps the new page's history entry queued
   await holdNextEncryption(page)
   await page.evaluate(() =>
     window.testing.Inertia.visit('/history/prefetch/settings', { onSuccess: () => console.log('visit success') }),
