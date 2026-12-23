@@ -54,7 +54,6 @@ export function mergeDataIntoQueryString<T extends RequestPayload>(
   const hasHost = urlHasProtocol(href.toString())
   const hasAbsolutePath = hasHost || href.toString().startsWith('/') || href.toString() === ''
   const hasRelativePath = !hasAbsolutePath && !href.toString().startsWith('#') && !href.toString().startsWith('?')
-  const hasRelativePathWithDotPrefix = /^[.]{1,2}([/]|$)/.test(href.toString())
   const hasSearch = href.toString().includes('?') || hasDataForQueryString
   const hasHash = href.toString().includes('#')
   const isServer = typeof window === 'undefined'
@@ -68,11 +67,13 @@ export function mergeDataIntoQueryString<T extends RequestPayload>(
     url.search = queryString.stringify({ ...queryString.parse(url.search), ...data }, arrayFormat)
   }
 
+  // There's no current page to resolve against on the server, so relative and empty paths are kept as written
+  const path = isServer && (hasRelativePath || href.toString() === '') ? href.toString().split(/[?#]/)[0] : url.pathname
+
   return [
     [
       hasHost ? `${url.protocol}//${url.host}` : '',
-      hasAbsolutePath ? url.pathname : '',
-      hasRelativePath ? url.pathname.substring(isServer && !hasRelativePathWithDotPrefix ? 1 : 0) : '',
+      hasAbsolutePath || hasRelativePath ? path : '',
       hasSearch ? url.search : '',
       hasHash ? url.hash : '',
     ].join(''),

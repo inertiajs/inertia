@@ -7,16 +7,57 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.com/releases).
 
-## [Unreleased](https://github.com/inertiajs/inertia/compare/v3.11.0...3.x)
+## [Unreleased](https://github.com/inertiajs/inertia/compare/v3.12.0...3.x)
 
 - Nothing yet
+
+## [v3.12.0](https://github.com/inertiajs/inertia/compare/v3.11.0...v3.12.0) - 2026-12-17
+
+### What's Changed
+
+* Bump pnpm/action-setup from 6.1.0 to 6.1.1 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/3383
+* Bump actions/setup-node from 7.1.0 to 7.2.0 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/3422
+* Bump stefanzweifel/git-auto-commit-action from 7.2.1 to 7.3.1 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/3436
+* \[3.x\] Update deps + remove AI example by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3443
+* \[3.x\] Pass the decoded title to the `title` callback and escape its return value by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3444
+* \[3.x\] Guard Vue and Svelte `<Form>` getFormData against a missing form element by [@jaspertey](https://github.com/jaspertey) in https://github.com/inertiajs/inertia/pull/3408
+* \[3.x\] Keep Date values in GET query strings by [@Anthony14FR](https://github.com/Anthony14FR) in https://github.com/inertiajs/inertia/pull/3399
+* \[3.x\] Update the URL when an unreadable history entry reloads to the same page by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3446
+* \[3.x\] Don't carry optimistic props over to another page by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3447
+* \[3.x\] Fix flaky WebKit tests by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3450
+* Bump vite from 8.3.5 to 8.3.7 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/3451
+* \[3.x\] Warm up Vite page files by URL instead of file path by [@thakurcoderz](https://github.com/thakurcoderz) in https://github.com/inertiajs/inertia/pull/3427
+* \[3.x\] Warm up lazy page modules in SSR dev server by [@yields](https://github.com/yields) in https://github.com/inertiajs/inertia/pull/3421
+* \[3.x\] Keep props preserved by `preserveEqualProps` referentially stable in the Svelte adapter by [@ebauger](https://github.com/ebauger) in https://github.com/inertiajs/inertia/pull/3380
+* \[3.x\] Track dirtiness from custom React form controls by [@haranishi](https://github.com/haranishi) in https://github.com/inertiajs/inertia/pull/3393
+* \[3.x\] Visit a Svelte link's current href after it changes by [@brodienguyen](https://github.com/brodienguyen) in https://github.com/inertiajs/inertia/pull/3389
+* \[3.x\] Keep relative and empty `Link` hrefs intact during SSR by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3453
+* \[3.x\] Flatten fragments in the React Head during SSR by [@onk](https://github.com/onk) in https://github.com/inertiajs/inertia/pull/3390
+* \[3.x\] Scroll to anchors whose id contains non-ASCII characters by [@onk](https://github.com/onk) in https://github.com/inertiajs/inertia/pull/3381
+* \[3.x\] Pass `renderPage` to the `children` callback of the React `App` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3420
+* \[3.x\] Fix `<InfiniteScroll>` error when unmounting right after a page load by [@ragulka](https://github.com/ragulka) in https://github.com/inertiajs/inertia/pull/3419
+* \[3.x\] Keep prefetched responses cached when cacheFor is longer than 24.8 days by [@bardrop](https://github.com/bardrop) in https://github.com/inertiajs/inertia/pull/3395
+* \[3.x\] Expose failed requests to `<InfiniteScroll>` slots by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3454
+
+### New Contributors
+
+* [@jaspertey](https://github.com/jaspertey) made their first contribution in https://github.com/inertiajs/inertia/pull/3408
+* [@thakurcoderz](https://github.com/thakurcoderz) made their first contribution in https://github.com/inertiajs/inertia/pull/3427
+* [@yields](https://github.com/yields) made their first contribution in https://github.com/inertiajs/inertia/pull/3421
+* [@ebauger](https://github.com/ebauger) made their first contribution in https://github.com/inertiajs/inertia/pull/3380
+* [@haranishi](https://github.com/haranishi) made their first contribution in https://github.com/inertiajs/inertia/pull/3393
+* [@brodienguyen](https://github.com/brodienguyen) made their first contribution in https://github.com/inertiajs/inertia/pull/3389
+* [@ragulka](https://github.com/ragulka) made their first contribution in https://github.com/inertiajs/inertia/pull/3419
+* [@bardrop](https://github.com/bardrop) made their first contribution in https://github.com/inertiajs/inertia/pull/3395
+
+**Full Changelog**: https://github.com/inertiajs/inertia/compare/v3.11.0...v3.12.0
 
 ## [v3.11.0](https://github.com/inertiajs/inertia/compare/v3.10.0...v3.11.0) - 2026-11-02
 
 ### What's Changed
 
-* [3.x] Support for Live props by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3232
-* [3.x] Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3368
+* \[3.x\] Support for Live props by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3232
+* \[3.x\] Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3368
 
 **Full Changelog**: https://github.com/inertiajs/inertia/compare/v3.10.0...v3.11.0
 
@@ -24,26 +65,26 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 ### What's Changed
 
-* Bump the github-actions group with 2 updates by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/inertiajs/inertia/pull/3326
-* [3.x] Respect `forceIndicesArrayFormatInFormData` in `useHttp` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3329
-* [3.x] Declare `@types/react` and `@types/react-dom` as optional peer dependencies by [@lazerg](https://github.com/lazerg) in https://github.com/inertiajs/inertia/pull/3321
+* Bump the github-actions group with 2 updates by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/3326
+* \[3.x\] Respect `forceIndicesArrayFormatInFormData` in `useHttp` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3329
+* \[3.x\] Declare `@types/react` and `@types/react-dom` as optional peer dependencies by [@lazerg](https://github.com/lazerg) in https://github.com/inertiajs/inertia/pull/3321
 * fix(vite): restore SSR stylesheet links on Windows by [@diaeai](https://github.com/diaeai) in https://github.com/inertiajs/inertia/pull/3323
-* [3.x] Reject malformed SSR render requests instead of crashing the server by [@fouteox](https://github.com/fouteox) in https://github.com/inertiajs/inertia/pull/3314
-* [3.x] Reset `history.preserveUrl` when a `preserveUrl` visit returns errors by [@lazerg](https://github.com/lazerg) in https://github.com/inertiajs/inertia/pull/3332
-* [3.x] Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3342
-* [3.x] Fix `InfiniteScroll` restoring a stale container scroll position by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3343
-* [3.x] Cancel in-flight async requests when a client-side visit leaves the page by [@lazerg](https://github.com/lazerg) in https://github.com/inertiajs/inertia/pull/3333
-* Bump stefanzweifel/git-auto-commit-action from 7.2.0 to 7.2.1 in the github-actions group by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/inertiajs/inertia/pull/3351
-* [3.x] Prevent stale responses from reverting navigations by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3344
-* [3.x] Interrupt visits served from the prefetch cache by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3360
-* [3.x] Support the `QUERY` HTTP method by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3328
-* [3.x] Keep each useHttp request's AbortController, so cancel() and cancel tokens hit the right request by [@nurdism](https://github.com/nurdism) in https://github.com/inertiajs/inertia/pull/3346
-* [3.x] Resolve relative `Link` and `Form` URLs against the current page by [@lazerg](https://github.com/lazerg) in https://github.com/inertiajs/inertia/pull/3358
-* [3.x] Bump dependencies and drop SvelteKit from the Svelte adapter by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3365
-* [3.x] Cancel pending scroll position saves on history navigation by [@lazerg](https://github.com/lazerg) in https://github.com/inertiajs/inertia/pull/3348
-* [3.x] Don't clear history again on a client-side visit from a page that cleared it by [@thecrazybob](https://github.com/thecrazybob) in https://github.com/inertiajs/inertia/pull/3355
-* [3.x] Keep shared once props on instant visits by [@thecrazybob](https://github.com/thecrazybob) in https://github.com/inertiajs/inertia/pull/3356
-* [3.x] Accept a nullish remember key in useForm by [@mokevnin](https://github.com/mokevnin) in https://github.com/inertiajs/inertia/pull/3279
+* \[3.x\] Reject malformed SSR render requests instead of crashing the server by [@fouteox](https://github.com/fouteox) in https://github.com/inertiajs/inertia/pull/3314
+* \[3.x\] Reset `history.preserveUrl` when a `preserveUrl` visit returns errors by [@lazerg](https://github.com/lazerg) in https://github.com/inertiajs/inertia/pull/3332
+* \[3.x\] Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3342
+* \[3.x\] Fix `InfiniteScroll` restoring a stale container scroll position by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3343
+* \[3.x\] Cancel in-flight async requests when a client-side visit leaves the page by [@lazerg](https://github.com/lazerg) in https://github.com/inertiajs/inertia/pull/3333
+* Bump stefanzweifel/git-auto-commit-action from 7.2.0 to 7.2.1 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/3351
+* \[3.x\] Prevent stale responses from reverting navigations by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3344
+* \[3.x\] Interrupt visits served from the prefetch cache by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3360
+* \[3.x\] Support the `QUERY` HTTP method by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3328
+* \[3.x\] Keep each useHttp request's AbortController, so cancel() and cancel tokens hit the right request by [@nurdism](https://github.com/nurdism) in https://github.com/inertiajs/inertia/pull/3346
+* \[3.x\] Resolve relative `Link` and `Form` URLs against the current page by [@lazerg](https://github.com/lazerg) in https://github.com/inertiajs/inertia/pull/3358
+* \[3.x\] Bump dependencies and drop SvelteKit from the Svelte adapter by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3365
+* \[3.x\] Cancel pending scroll position saves on history navigation by [@lazerg](https://github.com/lazerg) in https://github.com/inertiajs/inertia/pull/3348
+* \[3.x\] Don't clear history again on a client-side visit from a page that cleared it by [@thecrazybob](https://github.com/thecrazybob) in https://github.com/inertiajs/inertia/pull/3355
+* \[3.x\] Keep shared once props on instant visits by [@thecrazybob](https://github.com/thecrazybob) in https://github.com/inertiajs/inertia/pull/3356
+* \[3.x\] Accept a nullish remember key in useForm by [@mokevnin](https://github.com/mokevnin) in https://github.com/inertiajs/inertia/pull/3279
 
 ### New Contributors
 
@@ -57,8 +98,8 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 ### What's Changed
 
-* [3.x] Only send the XSRF token header to same-origin URLs by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3313
-* [3.x] Use a unique IV for every encrypted history entry by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3315
+* \[3.x\] Only send the XSRF token header to same-origin URLs by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3313
+* \[3.x\] Use a unique IV for every encrypted history entry by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3315
 
 **Full Changelog**: https://github.com/inertiajs/inertia/compare/v3.9.0...v3.9.1
 
@@ -66,18 +107,18 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 ### What's Changed
 
-* [3.x] Drain tasks added while the queue is settling by [@gianpieropuleo](https://github.com/gianpieropuleo) in https://github.com/inertiajs/inertia/pull/3276
-* [3.x] Let a history restore supersede a page update that is still resolving by [@thecrazybob](https://github.com/thecrazybob) in https://github.com/inertiajs/inertia/pull/3274
-* [3.x] Add `type` to the `navigate` event detail by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3291
-* [3.x] Handle QuotaExceededError in history.replaceState by [@danielperez9430](https://github.com/danielperez9430) in https://github.com/inertiajs/inertia/pull/3280
-* [3.x] Preserve sourcemaps in Vite entry transforms by [@fouteox](https://github.com/fouteox) in https://github.com/inertiajs/inertia/pull/3257
-* [3.x] Flush the prefetch cache when clearing history by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3307
-* [3.x] Discard `<InfiniteScroll>` requests that outlive the component by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3308
-* [3.x] Add `background` option to pause polling in background tabs by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3292
-* [3.x] Fix Svelte `<Form>` error when a focused field unmounts by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3309
-* [3.x] Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3310
-* [3.x] Stop `useRemember` from restoring an earlier page's state on new visits by [@gianpieropuleo](https://github.com/gianpieropuleo) in https://github.com/inertiajs/inertia/pull/3302
-* [3.x] Fix `<InfiniteScroll>` error when unmounting right after its items change by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3312
+* \[3.x\] Drain tasks added while the queue is settling by [@gianpieropuleo](https://github.com/gianpieropuleo) in https://github.com/inertiajs/inertia/pull/3276
+* \[3.x\] Let a history restore supersede a page update that is still resolving by [@thecrazybob](https://github.com/thecrazybob) in https://github.com/inertiajs/inertia/pull/3274
+* \[3.x\] Add `type` to the `navigate` event detail by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3291
+* \[3.x\] Handle QuotaExceededError in history.replaceState by [@danielperez9430](https://github.com/danielperez9430) in https://github.com/inertiajs/inertia/pull/3280
+* \[3.x\] Preserve sourcemaps in Vite entry transforms by [@fouteox](https://github.com/fouteox) in https://github.com/inertiajs/inertia/pull/3257
+* \[3.x\] Flush the prefetch cache when clearing history by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3307
+* \[3.x\] Discard `<InfiniteScroll>` requests that outlive the component by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3308
+* \[3.x\] Add `background` option to pause polling in background tabs by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3292
+* \[3.x\] Fix Svelte `<Form>` error when a focused field unmounts by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3309
+* \[3.x\] Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3310
+* \[3.x\] Stop `useRemember` from restoring an earlier page's state on new visits by [@gianpieropuleo](https://github.com/gianpieropuleo) in https://github.com/inertiajs/inertia/pull/3302
+* \[3.x\] Fix `<InfiniteScroll>` error when unmounting right after its items change by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3312
 
 ### New Contributors
 
@@ -89,23 +130,23 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 ### What's Changed
 
-* [3.x] Fix multi-byte UTF-8 corruption in SSR request body parsing by [@onk](https://github.com/onk) in https://github.com/inertiajs/inertia/pull/3248
-* Bump pnpm/action-setup from 6.0.10 to 6.1.0 in the github-actions group by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/inertiajs/inertia/pull/3261
-* [3.x] Fix core types when Axios is not installed by [@fouteox](https://github.com/fouteox) in https://github.com/inertiajs/inertia/pull/3258
-* [3.x] Compare asset versions before restoring history on a back/forward reload by [@lazerg](https://github.com/lazerg) in https://github.com/inertiajs/inertia/pull/3264
-* [3.x] Prevent a stale optimistic response from reverting a newer optimistic update by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3245
-* [3.x] Prefer server.origin when resolving SSR CSS link URLs by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3268
-* [3.x] Avoid top-level await in the generated SSR bundle by [@ramonmalcolm10](https://github.com/ramonmalcolm10) in https://github.com/inertiajs/inertia/pull/3239
-* [3.x] Forward missing Form visit callbacks by [@daleweaver777](https://github.com/daleweaver777) in https://github.com/inertiajs/inertia/pull/3262
-* [3.x] Add WhenMounted component by [@evan-burrell](https://github.com/evan-burrell) in https://github.com/inertiajs/inertia/pull/3218
-* [3.x] Improve tests in CI by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3277
-* [3.x] Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3278
-* [3.x] Clean up in-flight cancelled prefetches by [@gianpieropuleo](https://github.com/gianpieropuleo) in https://github.com/inertiajs/inertia/pull/3271
-* [3.x] Handle already-aborted signals in the XHR client by [@gianpieropuleo](https://github.com/gianpieropuleo) in https://github.com/inertiajs/inertia/pull/3273
-* [3.x] Fix React InfiniteScroll scroll jump on Safari and CI flakiness by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3282
-* [3.x] Support big integers as native BigInt values by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3237
-* [3.x] Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3286
-* [3.x] Silence `state_referenced_locally` warning in Svelte `App` component by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3287
+* \[3.x\] Fix multi-byte UTF-8 corruption in SSR request body parsing by [@onk](https://github.com/onk) in https://github.com/inertiajs/inertia/pull/3248
+* Bump pnpm/action-setup from 6.0.10 to 6.1.0 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/3261
+* \[3.x\] Fix core types when Axios is not installed by [@fouteox](https://github.com/fouteox) in https://github.com/inertiajs/inertia/pull/3258
+* \[3.x\] Compare asset versions before restoring history on a back/forward reload by [@lazerg](https://github.com/lazerg) in https://github.com/inertiajs/inertia/pull/3264
+* \[3.x\] Prevent a stale optimistic response from reverting a newer optimistic update by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3245
+* \[3.x\] Prefer server.origin when resolving SSR CSS link URLs by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3268
+* \[3.x\] Avoid top-level await in the generated SSR bundle by [@ramonmalcolm10](https://github.com/ramonmalcolm10) in https://github.com/inertiajs/inertia/pull/3239
+* \[3.x\] Forward missing Form visit callbacks by [@daleweaver777](https://github.com/daleweaver777) in https://github.com/inertiajs/inertia/pull/3262
+* \[3.x\] Add WhenMounted component by [@evan-burrell](https://github.com/evan-burrell) in https://github.com/inertiajs/inertia/pull/3218
+* \[3.x\] Improve tests in CI by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3277
+* \[3.x\] Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3278
+* \[3.x\] Clean up in-flight cancelled prefetches by [@gianpieropuleo](https://github.com/gianpieropuleo) in https://github.com/inertiajs/inertia/pull/3271
+* \[3.x\] Handle already-aborted signals in the XHR client by [@gianpieropuleo](https://github.com/gianpieropuleo) in https://github.com/inertiajs/inertia/pull/3273
+* \[3.x\] Fix React InfiniteScroll scroll jump on Safari and CI flakiness by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3282
+* \[3.x\] Support big integers as native BigInt values by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3237
+* \[3.x\] Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3286
+* \[3.x\] Silence `state_referenced_locally` warning in Svelte `App` component by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3287
 
 ### New Contributors
 
@@ -122,12 +163,12 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 ### What's Changed
 
-* [3.x] Prefer server.origin when resolving SSR CSS link URLs by [@RenautMestdagh](https://github.com/RenautMestdagh) in https://github.com/inertiajs/inertia/pull/3217
-* [3.x] Prevent unhandled rejection when a view transition is aborted mid-flight by [@lazerg](https://github.com/lazerg) in https://github.com/inertiajs/inertia/pull/3230
-* [3.x] Clear the prefetch hover timer when a link is clicked by [@lazerg](https://github.com/lazerg) in https://github.com/inertiajs/inertia/pull/3234
-* Revert "[3.x] Prefer server.origin when resolving SSR CSS link URLs" by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3255
-* [3.x] Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3254
-* [3.x] Escape `<` in the initial page JSON by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3253
+* \[3.x\] Prefer server.origin when resolving SSR CSS link URLs by [@RenautMestdagh](https://github.com/RenautMestdagh) in https://github.com/inertiajs/inertia/pull/3217
+* \[3.x\] Prevent unhandled rejection when a view transition is aborted mid-flight by [@lazerg](https://github.com/lazerg) in https://github.com/inertiajs/inertia/pull/3230
+* \[3.x\] Clear the prefetch hover timer when a link is clicked by [@lazerg](https://github.com/lazerg) in https://github.com/inertiajs/inertia/pull/3234
+* Revert "\[3.x\] Prefer server.origin when resolving SSR CSS link URLs" by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3255
+* \[3.x\] Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3254
+* \[3.x\] Escape `<` in the initial page JSON by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3253
 
 ### New Contributors
 
@@ -140,20 +181,20 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 ### What's Changed
 
-* Bump stefanzweifel/git-auto-commit-action from 7.1.0 to 7.2.0 in the github-actions group by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/inertiajs/inertia/pull/3192
-* [3.x] Guard Form getFormData against a missing form element by [@NiekNijland](https://github.com/NiekNijland) in https://github.com/inertiajs/inertia/pull/3203
-* [3.x] Preserve identity of untouched props in replaceProp by [@skryukov](https://github.com/skryukov) in https://github.com/inertiajs/inertia/pull/3194
-* [3.x] Fix React dropping the restored page on `back_forward` visits by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3196
-* [3.x] Don't cancel background async visits on navigation by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3198
-* Bump actions/setup-node from 6.4.0 to 7.0.0 in the github-actions group by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/inertiajs/inertia/pull/3205
-* [3.x] Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3207
-* Bump actions/checkout from 7.0.0 to 7.0.1 in the github-actions group by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/inertiajs/inertia/pull/3209
-* Bump pnpm/action-setup from 6.0.9 to 6.0.10 in the github-actions group by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/inertiajs/inertia/pull/3211
-* [3.x] Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3223
-* [3.x] Return `polling` state from `usePoll` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3220
-* [3.x] Preserve once props during instant visits by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3221
-* [3.x] Expose `cancel` on the `<Form>` component by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3224
-* [3.x] Add `cancelOnUnmount` to the `<Form>` component by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3225
+* Bump stefanzweifel/git-auto-commit-action from 7.1.0 to 7.2.0 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/3192
+* \[3.x\] Guard Form getFormData against a missing form element by [@NiekNijland](https://github.com/NiekNijland) in https://github.com/inertiajs/inertia/pull/3203
+* \[3.x\] Preserve identity of untouched props in replaceProp by [@skryukov](https://github.com/skryukov) in https://github.com/inertiajs/inertia/pull/3194
+* \[3.x\] Fix React dropping the restored page on `back_forward` visits by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3196
+* \[3.x\] Don't cancel background async visits on navigation by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3198
+* Bump actions/setup-node from 6.4.0 to 7.0.0 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/3205
+* \[3.x\] Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3207
+* Bump actions/checkout from 7.0.0 to 7.0.1 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/3209
+* Bump pnpm/action-setup from 6.0.9 to 6.0.10 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/3211
+* \[3.x\] Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3223
+* \[3.x\] Return `polling` state from `usePoll` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3220
+* \[3.x\] Preserve once props during instant visits by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3221
+* \[3.x\] Expose `cancel` on the `<Form>` component by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3224
+* \[3.x\] Add `cancelOnUnmount` to the `<Form>` component by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3225
 
 ### New Contributors
 
@@ -165,10 +206,10 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 ### What's Changed
 
-* [3.x] Change Svelte render call to be asynchronous by [@buhrmi](https://github.com/buhrmi) in https://github.com/inertiajs/inertia/pull/3188
-* [3.x] Support raw request bodies in the built-in HTTP client by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3189
-* [3.x] Fix PHP 8.5 PDO deprecation notice in Playgrounds by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3190
-* Bump actions/cache from 5.0.5 to 6.1.0 in the github-actions group by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/inertiajs/inertia/pull/3181
+* \[3.x\] Change Svelte render call to be asynchronous by [@buhrmi](https://github.com/buhrmi) in https://github.com/inertiajs/inertia/pull/3188
+* \[3.x\] Support raw request bodies in the built-in HTTP client by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3189
+* \[3.x\] Fix PHP 8.5 PDO deprecation notice in Playgrounds by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3190
+* Bump actions/cache from 5.0.5 to 6.1.0 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/3181
 
 **Full Changelog**: https://github.com/inertiajs/inertia/compare/v3.6.0...v3.6.1
 
@@ -176,11 +217,11 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 ### What's Changed
 
-* Bump the github-actions group with 2 updates by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/inertiajs/inertia/pull/3167
-* [3.x]  Improve HTTPS Vite SSR performance on Linux with small response sizes by [@nckrtl](https://github.com/nckrtl) in https://github.com/inertiajs/inertia/pull/3183
-* [3.x] Defer forced reloads to a cancelable `location` event by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3180
-* [3.x] Add poll marker to visit for polling requests by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3184
-* [3.x] Send `X-Requested-With` header from the built-in HTTP client by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3186
+* Bump the github-actions group with 2 updates by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/3167
+* \[3.x\]  Improve HTTPS Vite SSR performance on Linux with small response sizes by [@nckrtl](https://github.com/nckrtl) in https://github.com/inertiajs/inertia/pull/3183
+* \[3.x\] Defer forced reloads to a cancelable `location` event by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3180
+* \[3.x\] Add poll marker to visit for polling requests by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3184
+* \[3.x\] Send `X-Requested-With` header from the built-in HTTP client by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3186
 
 **Full Changelog**: https://github.com/inertiajs/inertia/compare/v3.5.0...v3.6.0
 
@@ -188,17 +229,17 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 ### What's Changed
 
-* [3.x] Fix invalid ARIA roles on default progress bar by [@atymic](https://github.com/atymic) in https://github.com/inertiajs/inertia/pull/3163
-* [3.x] Support anchor target attribute by [@devhammed](https://github.com/devhammed) in https://github.com/inertiajs/inertia/pull/3159
-* [3.x] Prevent unhandled rejection when a view transition is superseded by [@mortenhauberg](https://github.com/mortenhauberg) in https://github.com/inertiajs/inertia/pull/3165
-* [3.x] feat: Add page to titleCallback by [@mrleblanc101](https://github.com/mrleblanc101) in https://github.com/inertiajs/inertia/pull/3160
-* [3.x] Fix Svelte build failure from optional TypeScript parameters by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3173
-* Revert "[3.x] Fix Svelte build failure from optional TypeScript parameters" by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3174
-* [3.x] Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3169
-* [3.x] Add server provided head elements by [@benbjurstrom](https://github.com/benbjurstrom) in https://github.com/inertiajs/inertia/pull/3161
-* [3.x] fix(core): add async option to FormComponentOptions by [@sawirricardo](https://github.com/sawirricardo) in https://github.com/inertiajs/inertia/pull/3157
-* [3.x] fix(core): ensure robust SSR error classification by [@hamdyelbatal122](https://github.com/hamdyelbatal122) in https://github.com/inertiajs/inertia/pull/3151
-* [3.x] Do not throw handled useHttp validation errors by [@cyphercodes](https://github.com/cyphercodes) in https://github.com/inertiajs/inertia/pull/3142
+* \[3.x\] Fix invalid ARIA roles on default progress bar by [@atymic](https://github.com/atymic) in https://github.com/inertiajs/inertia/pull/3163
+* \[3.x\] Support anchor target attribute by [@devhammed](https://github.com/devhammed) in https://github.com/inertiajs/inertia/pull/3159
+* \[3.x\] Prevent unhandled rejection when a view transition is superseded by [@mortenhauberg](https://github.com/mortenhauberg) in https://github.com/inertiajs/inertia/pull/3165
+* \[3.x\] feat: Add page to titleCallback by [@mrleblanc101](https://github.com/mrleblanc101) in https://github.com/inertiajs/inertia/pull/3160
+* \[3.x\] Fix Svelte build failure from optional TypeScript parameters by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3173
+* Revert "\[3.x\] Fix Svelte build failure from optional TypeScript parameters" by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3174
+* \[3.x\] Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3169
+* \[3.x\] Add server provided head elements by [@benbjurstrom](https://github.com/benbjurstrom) in https://github.com/inertiajs/inertia/pull/3161
+* \[3.x\] fix(core): add async option to FormComponentOptions by [@sawirricardo](https://github.com/sawirricardo) in https://github.com/inertiajs/inertia/pull/3157
+* \[3.x\] fix(core): ensure robust SSR error classification by [@hamdyelbatal122](https://github.com/hamdyelbatal122) in https://github.com/inertiajs/inertia/pull/3151
+* \[3.x\] Do not throw handled useHttp validation errors by [@cyphercodes](https://github.com/cyphercodes) in https://github.com/inertiajs/inertia/pull/3142
 
 ### New Contributors
 
@@ -215,13 +256,13 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 ### What's Changed
 
-* Bump actions/checkout from 6.0.2 to 6.0.3 in the github-actions group by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/inertiajs/inertia/pull/3145
-* [3.x] Add `cached` flag to the `inertia:navigate` event by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3146
-* [3.x] Add `inertia:clientVisit` event and visit correlation id by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3147
-* [3.x] Refactor visit ID to be a string by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3148
-* [3.x] Add page and visit id to error event detail by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3152
-* [3.x] Add internal request and response interceptors by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3153
-* [3.x] Bump Playground dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3154
+* Bump actions/checkout from 6.0.2 to 6.0.3 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/3145
+* \[3.x\] Add `cached` flag to the `inertia:navigate` event by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3146
+* \[3.x\] Add `inertia:clientVisit` event and visit correlation id by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3147
+* \[3.x\] Refactor visit ID to be a string by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3148
+* \[3.x\] Add page and visit id to error event detail by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3152
+* \[3.x\] Add internal request and response interceptors by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3153
+* \[3.x\] Bump Playground dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3154
 
 **Full Changelog**: https://github.com/inertiajs/inertia/compare/v3.3.1...v3.4.0
 
@@ -229,9 +270,9 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 ### What's Changed
 
-* [3.x] Vue 3 Playground: Fixes scroll + code issues by [@yoeriboven](https://github.com/yoeriboven) in https://github.com/inertiajs/inertia/pull/3133
-* [3.x] Instant visit: only preserve scroll behavior on instant visit by [@yoeriboven](https://github.com/yoeriboven) in https://github.com/inertiajs/inertia/pull/3134
-* [3.x] Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3137
+* \[3.x\] Vue 3 Playground: Fixes scroll + code issues by [@yoeriboven](https://github.com/yoeriboven) in https://github.com/inertiajs/inertia/pull/3133
+* \[3.x\] Instant visit: only preserve scroll behavior on instant visit by [@yoeriboven](https://github.com/yoeriboven) in https://github.com/inertiajs/inertia/pull/3134
+* \[3.x\] Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3137
 * Dependabot cooldown + auto-merge by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3138
 
 ### New Contributors
@@ -244,12 +285,12 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 ### What's Changed
 
-* [3.x] Await user-provided Form onSuccess callback before completing submission by [@mattwigham](https://github.com/mattwigham) in https://github.com/inertiajs/inertia/pull/3122
-* [3.x] Migrate playgrounds from Prism to Laravel AI SDK by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3128
-* [3.x] Support network URLs for loading CSS assets in SSR dev server by [@simonellensohn](https://github.com/simonellensohn) in https://github.com/inertiajs/inertia/pull/3121
-* [3.x] Pass props to withApp callback by [@CL0Pinette](https://github.com/CL0Pinette) in https://github.com/inertiajs/inertia/pull/3125
-* [3.x] Run pnpm audit on push and releases, not on PRs by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3129
-* [3.x] Fix Svelte infinite scroll unmount race by [@hschne](https://github.com/hschne) in https://github.com/inertiajs/inertia/pull/3127
+* \[3.x\] Await user-provided Form onSuccess callback before completing submission by [@mattwigham](https://github.com/mattwigham) in https://github.com/inertiajs/inertia/pull/3122
+* \[3.x\] Migrate playgrounds from Prism to Laravel AI SDK by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3128
+* \[3.x\] Support network URLs for loading CSS assets in SSR dev server by [@simonellensohn](https://github.com/simonellensohn) in https://github.com/inertiajs/inertia/pull/3121
+* \[3.x\] Pass props to withApp callback by [@CL0Pinette](https://github.com/CL0Pinette) in https://github.com/inertiajs/inertia/pull/3125
+* \[3.x\] Run pnpm audit on push and releases, not on PRs by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3129
+* \[3.x\] Fix Svelte infinite scroll unmount race by [@hschne](https://github.com/hschne) in https://github.com/inertiajs/inertia/pull/3127
 
 ### New Contributors
 
@@ -264,18 +305,18 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 ### What's Changed
 
-* [3.x] Bump pnpm by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3099
-* [3.x] Pin GitHub Actions to commit SHAs and harden CI workflows by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3097
-* Bump actions/upload-artifact from 6.0.0 to 7.0.1 in the github-actions group by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/inertiajs/inertia/pull/3100
-* [3.x] Add `mode` option to `router.poll` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3093
-* [3.x] Support dynamic data in `usePoll` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3098
-* [3.x] Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3107
-* [3.x] Add Inertia.once for events that fire once by [@sebastiandedeyne](https://github.com/sebastiandedeyne) in https://github.com/inertiajs/inertia/pull/3105
-* [3.x] Fix `httpException` event response data type by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3109
-* [3.x] Skip DOM updates when `<InfiniteScroll>` request is cancelled by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3110
-* [3.x] Upgrade to TypeScript 6 by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3108
-* [3.x] Improve `router.poll` throttle semantics and stop+start handling by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3114
-* [3.x] Migrate from Prettier and ESLint to Oxfmt and Oxlint by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3115
+* \[3.x\] Bump pnpm by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3099
+* \[3.x\] Pin GitHub Actions to commit SHAs and harden CI workflows by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3097
+* Bump actions/upload-artifact from 6.0.0 to 7.0.1 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/3100
+* \[3.x\] Add `mode` option to `router.poll` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3093
+* \[3.x\] Support dynamic data in `usePoll` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3098
+* \[3.x\] Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3107
+* \[3.x\] Add Inertia.once for events that fire once by [@sebastiandedeyne](https://github.com/sebastiandedeyne) in https://github.com/inertiajs/inertia/pull/3105
+* \[3.x\] Fix `httpException` event response data type by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3109
+* \[3.x\] Skip DOM updates when `<InfiniteScroll>` request is cancelled by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3110
+* \[3.x\] Upgrade to TypeScript 6 by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3108
+* \[3.x\] Improve `router.poll` throttle semantics and stop+start handling by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3114
+* \[3.x\] Migrate from Prettier and ESLint to Oxfmt and Oxlint by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3115
 
 **Full Changelog**: https://github.com/inertiajs/inertia/compare/v3.1.1...v3.2.0
 
@@ -284,7 +325,7 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 ### What's Changed
 
 * fix: prevent explicit undefined values from overwriting visit defaults (#3018) by [@Vitalcheffe](https://github.com/Vitalcheffe) in https://github.com/inertiajs/inertia/pull/3019
-* [3.x] Fix Vue `<Deferred>` SSR crash on sibling slot transitions by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3092
+* \[3.x\] Fix Vue `<Deferred>` SSR crash on sibling slot transitions by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3092
 
 ### New Contributors
 
@@ -296,19 +337,19 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 ### What's Changed
 
-* [3.x] Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3067
-* [3.x] Bump CI action versions by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3071
-* [3.x] Additional tests for layouts in React by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3073
-* [3.0] Fix React `useForm` submitting stale data after synchronous `setData` by [@skryukov](https://github.com/skryukov) in https://github.com/inertiajs/inertia/pull/3057
+* \[3.x\] Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3067
+* \[3.x\] Bump CI action versions by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3071
+* \[3.x\] Additional tests for layouts in React by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3073
+* \[3.0\] Fix React `useForm` submitting stale data after synchronous `setData` by [@skryukov](https://github.com/skryukov) in https://github.com/inertiajs/inertia/pull/3057
 * fix(core): support nonce for progress styles by [@artemxknpv](https://github.com/artemxknpv) in https://github.com/inertiajs/inertia/pull/3069
-* [3.x] Sandbox error dialog iframe to prevent `window.parent` access by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3078
-* [3.x] Add `host` option to SSR server by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3077
-* [3.x] Block `__proto__` in query string parsing by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3079
-* [3.x] Bump Playground dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3081
-* [3.x] Escape title content in SSR head output by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3080
-* [3.x] Add `rescue` slot to `<Deferred>` for failed deferred props by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3076
-* [3.x] Improve CSP support for progress bar and error dialog by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3086
-* [3.x] Add deferred prop rescue example to playgrounds by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3089
+* \[3.x\] Sandbox error dialog iframe to prevent `window.parent` access by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3078
+* \[3.x\] Add `host` option to SSR server by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3077
+* \[3.x\] Block `__proto__` in query string parsing by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3079
+* \[3.x\] Bump Playground dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3081
+* \[3.x\] Escape title content in SSR head output by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3080
+* \[3.x\] Add `rescue` slot to `<Deferred>` for failed deferred props by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3076
+* \[3.x\] Improve CSP support for progress bar and error dialog by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3086
+* \[3.x\] Add deferred prop rescue example to playgrounds by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3089
 
 ### New Contributors
 
@@ -320,14 +361,14 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 ### What's Changed
 
-* [3.x] Bump Vite and Vitest by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3046
-* [3.x] Update TSConfig and bump CI actions by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3047
-* [3.x] Infer form data keys in `resetOnSuccess` and `resetOnError` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3048
-* [3.x] Fix layout props callback misclassifying function-valued props as named layouts by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3049
-* [3.x] Fix flash event not firing when response contains errors by [@skryukov](https://github.com/skryukov) in https://github.com/inertiajs/inertia/pull/3038
-* [3.x] Fire flash event after full reload by [@skryukov](https://github.com/skryukov) in https://github.com/inertiajs/inertia/pull/3041
-* [3.x] Improve Playwright CI cache by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3051
-* [3.x] Add `onHttpException`, `onNetworkError`, and response to `onSuccess` in `useHttp` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3050
+* \[3.x\] Bump Vite and Vitest by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3046
+* \[3.x\] Update TSConfig and bump CI actions by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3047
+* \[3.x\] Infer form data keys in `resetOnSuccess` and `resetOnError` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3048
+* \[3.x\] Fix layout props callback misclassifying function-valued props as named layouts by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3049
+* \[3.x\] Fix flash event not firing when response contains errors by [@skryukov](https://github.com/skryukov) in https://github.com/inertiajs/inertia/pull/3038
+* \[3.x\] Fire flash event after full reload by [@skryukov](https://github.com/skryukov) in https://github.com/inertiajs/inertia/pull/3041
+* \[3.x\] Improve Playwright CI cache by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3051
+* \[3.x\] Add `onHttpException`, `onNetworkError`, and response to `onSuccess` in `useHttp` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3050
 
 **Full Changelog**: https://github.com/inertiajs/inertia/compare/v3.0.2...v3.0.3
 
@@ -335,10 +376,10 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 ### What's Changed
 
-* [3.x] Populate `percentage` in upload progress events by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3030
-* [3.x] Add test for optional scroll props by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3032
-* [3.x] Warm up lazy-loaded page dependencies in Vite plugin by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3035
-* [3.x] Harden CI workflows and fix dependency vulnerabilities by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3031
+* \[3.x\] Populate `percentage` in upload progress events by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3030
+* \[3.x\] Add test for optional scroll props by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3032
+* \[3.x\] Warm up lazy-loaded page dependencies in Vite plugin by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3035
+* \[3.x\] Harden CI workflows and fix dependency vulnerabilities by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3031
 
 **Full Changelog**: https://github.com/inertiajs/inertia/compare/v3.0.1...v3.0.2
 
@@ -346,13 +387,13 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 ### What's Changed
 
-* [3.x] Update Playgrounds by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3013
-* [3.x] Support anonymous arrow functions as React layout components by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3016
-* [3.x] Fix `WhenVisible` crash during SSR by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3021
-* [3.x] Remove plain <title> when Head component sets a title by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3022
-* [3.x] Fix `defineOptions({ layout: [...] })` type error with nested layouts by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3023
-* [3.x] Fix flash data re-firing on partial reloads by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3024
-* [3.x] Warm up SSR module graph on dev server start by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3007
+* \[3.x\] Update Playgrounds by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3013
+* \[3.x\] Support anonymous arrow functions as React layout components by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3016
+* \[3.x\] Fix `WhenVisible` crash during SSR by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3021
+* \[3.x\] Remove plain <title> when Head component sets a title by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3022
+* \[3.x\] Fix `defineOptions({ layout: [...] })` type error with nested layouts by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3023
+* \[3.x\] Fix flash data re-firing on partial reloads by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3024
+* \[3.x\] Warm up SSR module graph on dev server start by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3007
 
 **Full Changelog**: https://github.com/inertiajs/inertia/compare/v3.0.0...v3.0.1
 
@@ -360,92 +401,92 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 ### What's Changed
 
-* [3.x] Drop support for Svelte 4 by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2713
-* [3.x] Remove qs dependency by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2791
-* [3.x] Svelte 5 Adapter based on #2586 by [@puRe1337](https://github.com/puRe1337) in https://github.com/inertiajs/inertia/pull/2677
-* [3.x] Drop support for React < 19 by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2712
-* [3.x] Pass props as second argument to resolve() in createInertiaApp() by [@HichemTab-tech](https://github.com/HichemTab-tech) in https://github.com/inertiajs/inertia/pull/2485
-* [3.x] Only reset useForm processing and progress with onFinish by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2838
-* [3.x] Bump Node.js to v24 + Bump GitHub CI Actions by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2847
-* [3.x] Remove unused `pendingVisitOptions` parameter by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2853
-* [3.x] Remove `hideProgress()` and `revealProgress()` exports by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2852
-* [3.x] Svelte 5 improvements by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2863
-* [3.x] Built-in XHR HTTP client + make Axios an optional peer dependency by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2833
-* [3.x] Add `useHttp` hook for standalone HTTP requests by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2840
-* [3.x] Generics in `<Form>` Component by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2849
-* [3.x] Add layout props helpers by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2859
-* [3.x] Upgrade Svelte playground to Svelte 5 syntax by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2868
-* [3.x] Migrate `future` options to be new defaults by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2867
-* [3.x] Add `reloading` slot prop to `<Deferred>` component by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2860
-* [3.x] Rename `useDataElementForInitialPage` to `useDataAttributeForInitialPage` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2871
-* [3.x] Add `preserveErrors` option to preserve validation errors during partial requests by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2819
-* [3.x] SSR support in Vite development mode + simplified setup by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2864
-* [3.x] Rename `invalid` and `exception` events and add visit callbacks by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2869
-* [3.x] Optimistic updates for `router`, `useForm`, and `useHttp` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2866
-* [3.x] Streamline adapter `index.ts` exports by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2872
-* [3.x] Drop CJS builds in favor of ESM-only output by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2873
-* [3.x] Use Precognition 2.x and bump all deps by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2877
-* [3.x] Support for `withAllErrors` in `useHttp` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2880
-* [3.x] Add `optimistic` prop to `<Form>` component by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2881
-* [3.x] Add test for named layout persistence across navigations by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2882
-* [3.x] Allow calling `createInertiaApp()` without arguments by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2883
-* [3.x] Add `layout` option to `createInertiaApp()` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2884
-* [3.x] Update Playgrounds by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2885
-* [3.x] Add a singleton for the usePage function by [@DavidCCoimbra](https://github.com/DavidCCoimbra) in https://github.com/inertiajs/inertia/pull/2874
-* [3.x] Remove `legacy.useDataAttributeForInitialPage` config option by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2887
-* [3.x] Concurrent optimistic updates by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2898
-* [3.x] Preserve URL fragment across redirects with server-side `preserveFragment` option by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2897
-* [3.x] Hash fragment redirect support by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2899
-* [3.x] Support nested dot-notation prop types by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2901
-* [3.x] Add strictMode option to React's createInertiaApp by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2909
-* [3.x] Fix FOUC during SSR development by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2911
-* [3.x] Make `clearHistory` and `encryptHistory` optional in page object by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2908
-* [3.x] Instant visits by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2907
+* \[3.x\] Drop support for Svelte 4 by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2713
+* \[3.x\] Remove qs dependency by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2791
+* \[3.x\] Svelte 5 Adapter based on #2586 by [@puRe1337](https://github.com/puRe1337) in https://github.com/inertiajs/inertia/pull/2677
+* \[3.x\] Drop support for React \< 19 by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2712
+* \[3.x\] Pass props as second argument to resolve() in createInertiaApp() by [@HichemTab-tech](https://github.com/HichemTab-tech) in https://github.com/inertiajs/inertia/pull/2485
+* \[3.x\] Only reset useForm processing and progress with onFinish by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2838
+* \[3.x\] Bump Node.js to v24 + Bump GitHub CI Actions by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2847
+* \[3.x\] Remove unused `pendingVisitOptions` parameter by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2853
+* \[3.x\] Remove `hideProgress()` and `revealProgress()` exports by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2852
+* \[3.x\] Svelte 5 improvements by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2863
+* \[3.x\] Built-in XHR HTTP client + make Axios an optional peer dependency by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2833
+* \[3.x\] Add `useHttp` hook for standalone HTTP requests by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2840
+* \[3.x\] Generics in `<Form>` Component by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2849
+* \[3.x\] Add layout props helpers by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2859
+* \[3.x\] Upgrade Svelte playground to Svelte 5 syntax by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2868
+* \[3.x\] Migrate `future` options to be new defaults by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2867
+* \[3.x\] Add `reloading` slot prop to `<Deferred>` component by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2860
+* \[3.x\] Rename `useDataElementForInitialPage` to `useDataAttributeForInitialPage` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2871
+* \[3.x\] Add `preserveErrors` option to preserve validation errors during partial requests by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2819
+* \[3.x\] SSR support in Vite development mode + simplified setup by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2864
+* \[3.x\] Rename `invalid` and `exception` events and add visit callbacks by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2869
+* \[3.x\] Optimistic updates for `router`, `useForm`, and `useHttp` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2866
+* \[3.x\] Streamline adapter `index.ts` exports by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2872
+* \[3.x\] Drop CJS builds in favor of ESM-only output by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2873
+* \[3.x\] Use Precognition 2.x and bump all deps by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2877
+* \[3.x\] Support for `withAllErrors` in `useHttp` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2880
+* \[3.x\] Add `optimistic` prop to `<Form>` component by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2881
+* \[3.x\] Add test for named layout persistence across navigations by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2882
+* \[3.x\] Allow calling `createInertiaApp()` without arguments by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2883
+* \[3.x\] Add `layout` option to `createInertiaApp()` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2884
+* \[3.x\] Update Playgrounds by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2885
+* \[3.x\] Add a singleton for the usePage function by [@DavidCCoimbra](https://github.com/DavidCCoimbra) in https://github.com/inertiajs/inertia/pull/2874
+* \[3.x\] Remove `legacy.useDataAttributeForInitialPage` config option by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2887
+* \[3.x\] Concurrent optimistic updates by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2898
+* \[3.x\] Preserve URL fragment across redirects with server-side `preserveFragment` option by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2897
+* \[3.x\] Hash fragment redirect support by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2899
+* \[3.x\] Support nested dot-notation prop types by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2901
+* \[3.x\] Add strictMode option to React's createInertiaApp by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2909
+* \[3.x\] Fix FOUC during SSR development by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2911
+* \[3.x\] Make `clearHistory` and `encryptHistory` optional in page object by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2908
+* \[3.x\] Instant visits by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2907
 * Include resources directory in published packages by [@pushpak1300](https://github.com/pushpak1300) in https://github.com/inertiajs/inertia/pull/2914
-* [3.x] Consolidate SSR error handling by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2915
-* [3.x] Use the popover API for the progress bar by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2917
-* [3.x] Minor clean up core package by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2918
-* [3.x] Fix axios adapter being required by [@skryukov](https://github.com/skryukov) in https://github.com/inertiajs/inertia/pull/2926
-* [3.x] Fire `onHttpException` for server-rendered Inertia error pages by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2927
-* [3.x] Fix duplicate base path in Vite SSR CSS link URLs by [@isaackaara](https://github.com/isaackaara) in https://github.com/inertiajs/inertia/pull/2936
-* [3.x] Populate global page store during Svelte 5 SSR by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2938
-* [3.x] Stop collecting CSS sub-dependencies during SSR by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2937
-* [v3.x] refactor(svelte)!: migrate useLayoutProps from stores to runes by [@peaklabs-dev](https://github.com/peaklabs-dev) in https://github.com/inertiajs/inertia/pull/2944
-* [3.x] fix: remove request from stream on network failure by [@Anthony14FR](https://github.com/Anthony14FR) in https://github.com/inertiajs/inertia/pull/2940
-* [3.x] Support more createInertiaApp() patterns in SSR transform by [@skryukov](https://github.com/skryukov) in https://github.com/inertiajs/inertia/pull/2929
-* [v3.x] fix(types): module augmentation example by [@peaklabs-dev](https://github.com/peaklabs-dev) in https://github.com/inertiajs/inertia/pull/2945
-* [3.x] Convert Vue adapter components to Composition API by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2947
-* [3.x] fix: always fire flash event regardless of partial reload equality by [@Anthony14FR](https://github.com/Anthony14FR) in https://github.com/inertiajs/inertia/pull/2941
-* [3.x] Include `SharedPageProps` in `createInertiaApp` and event types by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2956
-* [3.x] Add `withApp` callback to `createInertiaApp` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2949
-* [3.x] fix(type): add Record<string, string> to UrlMethodPair type by [@stafast](https://github.com/stafast) in https://github.com/inertiajs/inertia/pull/2952
-* [3.x] Improve optimistic update rollback with multiple pending requests by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2958
-* [3.x] Prevent useHttp from parsing empty 204 responses by [@entity](https://github.com/entity) in https://github.com/inertiajs/inertia/pull/2967
-* [3.x] Include `SharedPageProps` in optimistic update callback types by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2968
-* [3.x] Test SSR across multiple Node.js versions in CI by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2969
-* [3.x] Migrate from `lodash-es` to `es-toolkit` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2973
-* [3.x] Add Vite 8 support, drop Vite 6 by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2974
-* [3.x] Fix Infinite Scroll SSR hydration by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2975
-* [3.x] Simplify layout props by passing them directly as component prop by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2972
-* [3.x] Improve form state stability by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2976
-* [3.x] Allow overriding `useHttp` response type per method call by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2979
-* Revert "[3.x] Allow overriding `useHttp` response type per method call" by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2980
-* [3.x] Fix React form not re-rendering memoized children on `setData` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2986
-* [3.x] Update Boost skills by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2987
-* [3.x] Add generic type inference for <Form> `optimistic` and `transform` callbacks by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2990
-* [3.x] Cleanup of `server.js` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2991
-* [3.x] Clean up leftover `snapshotRef` in `useFormState` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2992
-* [3.x] Additional Vite tests by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2994
-* [3.x] Svelte linting fixes by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2995
-* [3.x] Rename `networkError` event detail key to `error` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2996
-* [3.x] Fix `PagesOption` type and make `setup`/`withApp` mutually exclusive by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2997
-* [3.x] Guard against `void` return from `useHttp` optimistic callback by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3001
-* [3.x] Fix Svelte Form ignoring global `withAllErrors` config by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2998
-* [3.x] Add `HttpError` base class by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2999
-* [3.x] Rename `handleErrors` SSR option to `formatErrors` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3000
-* [3.x] Remove deprecated router.cancel() method by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3002
-* [3.x] Bump Precognition package by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3006
-* [3.x] Refactor Layout Props by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3005
+* \[3.x\] Consolidate SSR error handling by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2915
+* \[3.x\] Use the popover API for the progress bar by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2917
+* \[3.x\] Minor clean up core package by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2918
+* \[3.x\] Fix axios adapter being required by [@skryukov](https://github.com/skryukov) in https://github.com/inertiajs/inertia/pull/2926
+* \[3.x\] Fire `onHttpException` for server-rendered Inertia error pages by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2927
+* \[3.x\] Fix duplicate base path in Vite SSR CSS link URLs by [@isaackaara](https://github.com/isaackaara) in https://github.com/inertiajs/inertia/pull/2936
+* \[3.x\] Populate global page store during Svelte 5 SSR by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2938
+* \[3.x\] Stop collecting CSS sub-dependencies during SSR by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2937
+* \[v3.x\] refactor(svelte)!: migrate useLayoutProps from stores to runes by [@peaklabs-dev](https://github.com/peaklabs-dev) in https://github.com/inertiajs/inertia/pull/2944
+* \[3.x\] fix: remove request from stream on network failure by [@Anthony14FR](https://github.com/Anthony14FR) in https://github.com/inertiajs/inertia/pull/2940
+* \[3.x\] Support more createInertiaApp() patterns in SSR transform by [@skryukov](https://github.com/skryukov) in https://github.com/inertiajs/inertia/pull/2929
+* \[v3.x\] fix(types): module augmentation example by [@peaklabs-dev](https://github.com/peaklabs-dev) in https://github.com/inertiajs/inertia/pull/2945
+* \[3.x\] Convert Vue adapter components to Composition API by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2947
+* \[3.x\] fix: always fire flash event regardless of partial reload equality by [@Anthony14FR](https://github.com/Anthony14FR) in https://github.com/inertiajs/inertia/pull/2941
+* \[3.x\] Include `SharedPageProps` in `createInertiaApp` and event types by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2956
+* \[3.x\] Add `withApp` callback to `createInertiaApp` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2949
+* \[3.x\] fix(type): add Record\<string, string> to UrlMethodPair type by [@stafast](https://github.com/stafast) in https://github.com/inertiajs/inertia/pull/2952
+* \[3.x\] Improve optimistic update rollback with multiple pending requests by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2958
+* \[3.x\] Prevent useHttp from parsing empty 204 responses by [@entity](https://github.com/entity) in https://github.com/inertiajs/inertia/pull/2967
+* \[3.x\] Include `SharedPageProps` in optimistic update callback types by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2968
+* \[3.x\] Test SSR across multiple Node.js versions in CI by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2969
+* \[3.x\] Migrate from `lodash-es` to `es-toolkit` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2973
+* \[3.x\] Add Vite 8 support, drop Vite 6 by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2974
+* \[3.x\] Fix Infinite Scroll SSR hydration by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2975
+* \[3.x\] Simplify layout props by passing them directly as component prop by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2972
+* \[3.x\] Improve form state stability by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2976
+* \[3.x\] Allow overriding `useHttp` response type per method call by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2979
+* Revert "\[3.x\] Allow overriding `useHttp` response type per method call" by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2980
+* \[3.x\] Fix React form not re-rendering memoized children on `setData` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2986
+* \[3.x\] Update Boost skills by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2987
+* \[3.x\] Add generic type inference for <Form> `optimistic` and `transform` callbacks by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2990
+* \[3.x\] Cleanup of `server.js` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2991
+* \[3.x\] Clean up leftover `snapshotRef` in `useFormState` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2992
+* \[3.x\] Additional Vite tests by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2994
+* \[3.x\] Svelte linting fixes by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2995
+* \[3.x\] Rename `networkError` event detail key to `error` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2996
+* \[3.x\] Fix `PagesOption` type and make `setup`/`withApp` mutually exclusive by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2997
+* \[3.x\] Guard against `void` return from `useHttp` optimistic callback by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3001
+* \[3.x\] Fix Svelte Form ignoring global `withAllErrors` config by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2998
+* \[3.x\] Add `HttpError` base class by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2999
+* \[3.x\] Rename `handleErrors` SSR option to `formatErrors` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3000
+* \[3.x\] Remove deprecated router.cancel() method by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3002
+* \[3.x\] Bump Precognition package by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3006
+* \[3.x\] Refactor Layout Props by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/3005
 
 ### New Contributors
 
@@ -461,7 +502,7 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 ### What's Changed
 
-* Bump [@sveltejs](https://github.com/sveltejs)/kit from 2.50.2 to 2.52.2 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/inertiajs/inertia/pull/2904
+* Bump [@sveltejs](https://github.com/sveltejs)/kit from 2.50.2 to 2.52.2 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/2904
 * Add Boost Guidelines & Skills by [@pushpak1300](https://github.com/pushpak1300) in https://github.com/inertiajs/inertia/pull/2896
 
 ### New Contributors
@@ -474,12 +515,12 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 ### What's Changed
 
-* Bump axios from 1.13.2 to 1.13.5 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/inertiajs/inertia/pull/2888
-* [2.x] Fix flash data being cleared by `history.replaceState` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2889
-* [2.x] Handle `bfcache` restoration for encrypted history by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2890
-* [2.x] Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2891
-* [2.x] Fix InfiniteScroll loading all pages in reverse mode with flex/grid layouts by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2893
-* [2.x] Improve flaky tests and test app quality by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2895
+* Bump axios from 1.13.2 to 1.13.5 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/2888
+* \[2.x\] Fix flash data being cleared by `history.replaceState` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2889
+* \[2.x\] Handle `bfcache` restoration for encrypted history by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2890
+* \[2.x\] Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2891
+* \[2.x\] Fix InfiniteScroll loading all pages in reverse mode with flex/grid layouts by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2893
+* \[2.x\] Improve flaky tests and test app quality by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2895
 
 **Full Changelog**: https://github.com/inertiajs/inertia/compare/v2.3.14...v2.3.15
 
@@ -487,8 +528,8 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 ### What's Changed
 
-* [2.x] Shut down entire cluster on SSR shutdown by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2876
-* [2.x] Fix `useForm` type inference when passing data as callback by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2878
+* \[2.x\] Shut down entire cluster on SSR shutdown by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2876
+* \[2.x\] Fix `useForm` type inference when passing data as callback by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2878
 * Add global configuration support for withAllErrors in form components by [@skryukov](https://github.com/skryukov) in https://github.com/inertiajs/inertia/pull/2865
 
 **Full Changelog**: https://github.com/inertiajs/inertia/compare/v2.3.13...v2.3.14
@@ -506,8 +547,8 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 ### What's Changed
 
-* Bump lodash from 4.17.21 to 4.17.23 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/inertiajs/inertia/pull/2835
-* Bump lodash-es from 4.17.22 to 4.17.23 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/inertiajs/inertia/pull/2836
+* Bump lodash from 4.17.21 to 4.17.23 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/2835
+* Bump lodash-es from 4.17.22 to 4.17.23 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/2836
 * Fix cancellation of concurrent partial reloads with query parameters by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2843
 * Support for the `formTarget` attribute in the `<Form>` component by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2844
 * Clear stale form errors on resubmit by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2845
@@ -549,7 +590,7 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 * Add test for concurrent reloads by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2813
 * Cancel in-flight deferred prop requests on navigation by [@alexspeller](https://github.com/alexspeller) in https://github.com/inertiajs/inertia/pull/2656
 * fix: preserve query parameters in test server responses by [@alexspeller](https://github.com/alexspeller) in https://github.com/inertiajs/inertia/pull/2665
-* [2.x] Add Form Context Support by [@laserhybiz](https://github.com/laserhybiz) in https://github.com/inertiajs/inertia/pull/2671
+* \[2.x\] Add Form Context Support by [@laserhybiz](https://github.com/laserhybiz) in https://github.com/inertiajs/inertia/pull/2671
 
 ### New Contributors
 
@@ -588,7 +629,7 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 ### What's Changed
 
-* Bump qs from 6.14.0 to 6.14.1 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/inertiajs/inertia/pull/2790
+* Bump qs from 6.14.0 to 6.14.1 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/2790
 
 **Full Changelog**: https://github.com/inertiajs/inertia/compare/v2.3.5...v2.3.6
 
@@ -683,7 +724,7 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 ### What's Changed
 
-* Bump express from 5.1.0 to 5.2.0 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/inertiajs/inertia/pull/2727
+* Bump express from 5.1.0 to 5.2.0 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/2727
 * Add tests for SSR server by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2730
 * Preserve errors when loading deferred props by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2729
 * Optimize page data size and parsing (37% size reduction!) by [@bram-pkg](https://github.com/bram-pkg) in https://github.com/inertiajs/inertia/pull/2687
@@ -741,7 +782,7 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 * Ignore `preserveScroll` and `preserveState` when finding cached response by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2694
 * Upgrade Express server for test apps to v5 by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2693
 * Add WebKit browser testing to CI with Safari compatibility fixes by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2696
-* Bump symfony/http-foundation from 7.3.4 to 7.3.7 in /playgrounds/vue3 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/inertiajs/inertia/pull/2697
+* Bump symfony/http-foundation from 7.3.4 to 7.3.7 in /playgrounds/vue3 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/2697
 * Fix array keys misalignment in form data and query by [@skryukov](https://github.com/skryukov) in https://github.com/inertiajs/inertia/pull/2690
 
 **Full Changelog**: https://github.com/inertiajs/inertia/compare/v2.2.15...v2.2.16
@@ -752,7 +793,7 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 * TS Fix for circularly references in form data  by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2673
 * Improve TS for config defaults by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2674
-* [v2.x] feat: allow adding type to `router.restore` by [@peaklabs-dev](https://github.com/peaklabs-dev) in https://github.com/inertiajs/inertia/pull/2545
+* \[v2.x\] feat: allow adding type to `router.restore` by [@peaklabs-dev](https://github.com/peaklabs-dev) in https://github.com/inertiajs/inertia/pull/2545
 * Configurable prefetch hover delay by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2675
 
 **Full Changelog**: https://github.com/inertiajs/inertia/compare/v2.2.14...v2.2.15
@@ -821,7 +862,7 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 * Tests and TS improvements for the `<Head>` component by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2641
 * Make `data` prop of `<InfiniteScroll>` required by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2642
 * TS fixes in Vue adapter for `useRemember` and `remember` mixin by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2643
-* Bump vite from 5.4.20 to 5.4.21 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/inertiajs/inertia/pull/2647
+* Bump vite from 5.4.20 to 5.4.21 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/2647
 * TypeScript improvements to `createInertiaApp()` and unifying it across adapters by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2648
 * ESLint check for test-apps by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2560
 
@@ -950,7 +991,7 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 ### What's Changed
 
-* Bump axios from 1.11.0 to 1.12.0 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/inertiajs/inertia/pull/2568
+* Bump axios from 1.11.0 to 1.12.0 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/2568
 * Bump dependencies by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2571
 * TypeScript upgrade by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2573
 
@@ -997,15 +1038,15 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 * Fix for nullable object types in `useForm` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2528
 * Fix for Form Component in Svelte when resetting use input/button by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2525
 * Improve Link component `as` prop by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2524
-* [v2.x] fix: type error by changing page props type to `any` by [@peaklabs-dev](https://github.com/peaklabs-dev) in https://github.com/inertiajs/inertia/pull/2520
+* \[v2.x\] fix: type error by changing page props type to `any` by [@peaklabs-dev](https://github.com/peaklabs-dev) in https://github.com/inertiajs/inertia/pull/2520
 * Revert to back to Lodash to retain ES2020 compatibility by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2527
 * Verify ES2020 compatibility in CI by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2530
-* [Vue] Fixing action attribute on Form Component when using Wayfinder by [@nicolagianelli](https://github.com/nicolagianelli) in https://github.com/inertiajs/inertia/pull/2532
+* \[Vue\] Fixing action attribute on Form Component when using Wayfinder by [@nicolagianelli](https://github.com/nicolagianelli) in https://github.com/inertiajs/inertia/pull/2532
 * Make package.json structure in Svelte package Consistent as Vue and React by [@kresnasatya](https://github.com/kresnasatya) in https://github.com/inertiajs/inertia/pull/2529
 * Remove Svelte 5-next version constraint by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2533
 * improve typescript configuration by [@sudo-barun](https://github.com/sudo-barun) in https://github.com/inertiajs/inertia/pull/2470
 * Format JSON files with Prettier by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2534
-* Fix warning about `inert` attribute in React < 19 by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2536
+* Fix warning about `inert` attribute in React \< 19 by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2536
 * Fix keyboard activation when using `prefetch: 'click'` by [@pedroborges](https://github.com/pedroborges) in https://github.com/inertiajs/inertia/pull/2538
 * Fix `useForm` to respect manual `setDefaults()` calls in `onSuccess` and unify timing across adapters by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2539
 * Run Playwright in parallel in CI by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2540
@@ -1091,9 +1132,9 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 
 ### What's Changed
 
-* Bump multer from 2.0.1 to 2.0.2 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/inertiajs/inertia/pull/2447
-* Bump vite from 5.4.12 to 5.4.19 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/inertiajs/inertia/pull/2450
-* Bump esbuild from 0.21.5 to 0.25.0 by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/inertiajs/inertia/pull/2451
+* Bump multer from 2.0.1 to 2.0.2 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/2447
+* Bump vite from 5.4.12 to 5.4.19 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/2450
+* Bump esbuild from 0.21.5 to 0.25.0 by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/inertiajs/inertia/pull/2451
 * Explicit string coercion in `Head` component by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2453
 
 **Full Changelog**: https://github.com/inertiajs/inertia/compare/v2.0.16...v2.0.17
@@ -1156,7 +1197,7 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 * Initialize router before components in React by [@chack1172](https://github.com/chack1172) in https://github.com/inertiajs/inertia/pull/2379
 * Prevent duplicate render of the initial page in React by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2377
 * Update default state when `setDefault()` is called right after `setData()` is called by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2364
-* [2.x] Restore `router.resolveComponent()` method by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2039
+* \[2.x\] Restore `router.resolveComponent()` method by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2039
 * Move `currentIsInitialPage` variable outside of `App` by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2381
 * Don't overwrite Vite class in Svelte playgrounds by [@jrmajor](https://github.com/jrmajor) in https://github.com/inertiajs/inertia/pull/2368
 * Dependency update + Prevent Playwright 1.53.0 due to Svelte bug by [@pascalbaljet](https://github.com/pascalbaljet) in https://github.com/inertiajs/inertia/pull/2382
@@ -1252,10 +1293,10 @@ For changes prior to v1.0.0, see the [legacy releases](https://legacy.inertiajs.
 * do not pass url when storing scroll state to history by [@miDeb](https://github.com/miDeb) in https://github.com/inertiajs/inertia/pull/2280
 * fix: react `Deferred` component error on partial visits by [@KaioFelps](https://github.com/KaioFelps) in https://github.com/inertiajs/inertia/pull/2223
 * Bump vite from 5.4.16 to 5.4.17 by [@dependabot](https://github.com/dependabot) in https://github.com/inertiajs/inertia/pull/2295
-* [2.x] SSR clustering by [@RobertBoes](https://github.com/RobertBoes) in https://github.com/inertiajs/inertia/pull/2206
+* \[2.x\] SSR clustering by [@RobertBoes](https://github.com/RobertBoes) in https://github.com/inertiajs/inertia/pull/2206
 * Allow Object type for href prop by [@nckrtl](https://github.com/nckrtl) in https://github.com/inertiajs/inertia/pull/2292
 * Update GitHub Actions to Ubuntu 24.04 by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/inertiajs/inertia/pull/2299
-* [2.x]: Support for nested paths in forms by [@joaopalopes24](https://github.com/joaopalopes24) in https://github.com/inertiajs/inertia/pull/2181
+* \[2.x\]: Support for nested paths in forms by [@joaopalopes24](https://github.com/joaopalopes24) in https://github.com/inertiajs/inertia/pull/2181
 
 ### New Contributors
 

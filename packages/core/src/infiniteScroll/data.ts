@@ -1,6 +1,14 @@
 import { ActiveVisit, router } from '../index'
 import { page as currentPage } from '../page'
-import { CancelToken, Page, PendingVisit, ReloadOptions, ScrollProp, UseInfiniteScrollDataManager } from '../types'
+import {
+  CancelToken,
+  HttpExceptionResponse,
+  Page,
+  PendingVisit,
+  ReloadOptions,
+  ScrollProp,
+  UseInfiniteScrollDataManager,
+} from '../types'
 
 const MERGE_INTENT_HEADER = 'X-Inertia-Infinite-Scroll-Merge-Intent'
 
@@ -15,7 +23,11 @@ type InfiniteScrollState = {
 }
 
 export type InfiniteScrollPageIdentifier = string | number | null
-export type InfiniteScrollOnCompleteDetails = { page: InfiniteScrollPageIdentifier; completed: boolean }
+export type InfiniteScrollOnCompleteDetails = {
+  page: InfiniteScrollPageIdentifier
+  completed: boolean
+  failed: boolean
+}
 
 export const useInfiniteScrollData = (options: {
   getPropName: () => string
@@ -142,6 +154,8 @@ export const useInfiniteScrollData = (options: {
 
     state.loading = true
 
+    let failed = false
+
     router.reload({
       preserveErrors: true,
       ...reloadOptions,
@@ -164,11 +178,23 @@ export const useInfiniteScrollData = (options: {
         options.onBeforeUpdate()
         reloadOptions.onBeforeUpdate?.(page)
       },
+      onHttpException: (response: HttpExceptionResponse) => {
+        failed = true
+
+        return reloadOptions.onHttpException?.(response)
+      },
+      onNetworkError: (error: Error) => {
+        failed = true
+
+        return reloadOptions.onNetworkError?.(error)
+      },
       onSuccess: (page: Page) => {
         if (flushed) {
           return
         }
 
+        // An Inertia response with an error status may still render the page
+        failed = false
         syncStateOnSuccess(side)
         reloadOptions.onSuccess?.(page)
       },
@@ -181,8 +207,8 @@ export const useInfiniteScrollData = (options: {
           const page = completed ? state.lastLoadedPage : null
 
           side === 'next'
-            ? options.onCompleteNextRequest(page, { page, completed })
-            : options.onCompletePreviousRequest(page, { page, completed })
+            ? options.onCompleteNextRequest(page, { page, completed, failed })
+            : options.onCompletePreviousRequest(page, { page, completed, failed })
         }
 
         reloadOptions.onFinish?.(visit)

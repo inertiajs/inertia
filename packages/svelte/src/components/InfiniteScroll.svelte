@@ -63,6 +63,8 @@
 
   let loadingPrevious = $state(false)
   let loadingNext = $state(false)
+  let failedPrevious = $state(false)
+  let failedNext = $state(false)
   let requestCount = $state(0)
   let hasPreviousPage = $state(!!scrollProp?.previousPage)
   let hasNextPage = $state(!!scrollProp?.nextPage)
@@ -148,23 +150,35 @@
       getScrollableParent: () => (resolvedItemsElement ? getScrollableParent(resolvedItemsElement) : null),
 
       // Request callbacks
-      onBeforePreviousRequest: () => (loadingPrevious = true),
-      onBeforeNextRequest: () => (loadingNext = true),
-      onCompletePreviousRequest: ({ completed }) => {
+      onBeforePreviousRequest: () => {
+        loadingPrevious = true
+        failedPrevious = false
+      },
+      onBeforeNextRequest: () => {
+        loadingNext = true
+        failedNext = false
+      },
+      onCompletePreviousRequest: ({ completed, failed }) => {
         loadingPrevious = false
+        failedPrevious = failed
 
         if (completed) {
           syncStateFromDataManager()
         }
       },
-      onCompleteNextRequest: ({ completed }) => {
+      onCompleteNextRequest: ({ completed, failed }) => {
         loadingNext = false
+        failedNext = failed
 
         if (completed) {
           syncStateFromDataManager()
         }
       },
-      onDataReset: syncStateFromDataManager,
+      onDataReset: () => {
+        failedPrevious = false
+        failedNext = false
+        syncStateFromDataManager()
+      },
     })
 
     const { dataManager, elementManager } = infiniteScrollInstance
@@ -188,14 +202,20 @@
   let sharedExposed = $derived({
     loadingPrevious,
     loadingNext,
+    failedPrevious,
+    failedNext,
     hasPrevious: hasPreviousPage,
     hasNext: hasNextPage,
-  } satisfies Pick<InfiniteScrollActionSlotProps, 'loadingPrevious' | 'loadingNext' | 'hasPrevious' | 'hasNext'>)
+  } satisfies Pick<
+    InfiniteScrollActionSlotProps,
+    'loadingPrevious' | 'loadingNext' | 'failedPrevious' | 'failedNext' | 'hasPrevious' | 'hasNext'
+  >)
   let manualMode = $derived(manual || (manualAfter !== undefined && manualAfter > 0 && requestCount >= manualAfter))
   let autoLoad = $derived(!manualMode)
   let headerAutoMode = $derived(autoLoad && !onlyNext)
   let exposedPrevious = $derived({
     loading: loadingPrevious,
+    failed: failedPrevious,
     fetch: fetchPrevious,
     autoMode: headerAutoMode,
     manualMode: !headerAutoMode,
@@ -205,6 +225,7 @@
   let footerAutoMode = $derived(autoLoad && !onlyPrevious)
   let exposedNext = $derived({
     loading: loadingNext,
+    failed: failedNext,
     fetch: fetchNext,
     autoMode: footerAutoMode,
     manualMode: !footerAutoMode,
@@ -215,6 +236,9 @@
     loading: loadingPrevious || loadingNext,
     loadingPrevious,
     loadingNext,
+    failed: failedPrevious || failedNext,
+    failedPrevious,
+    failedNext,
   } satisfies InfiniteScrollSlotProps)
   $effect(() => {
     // Make this block run whenever these change

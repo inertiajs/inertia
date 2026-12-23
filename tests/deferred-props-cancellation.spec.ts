@@ -135,7 +135,7 @@ test.describe('Deferred Props Cancellation', () => {
     await prefetchPromise
 
     // Deferred props cancelled, prefetch preserved
-    expect(cancelledDeferred.length).toBeGreaterThan(0)
+    await expect.poll(() => cancelledDeferred.length).toBeGreaterThan(0)
     expect(cancelledPrefetch).toHaveLength(0)
     expect(completedPrefetch.some((url) => url.includes('page-1'))).toBe(true)
   })

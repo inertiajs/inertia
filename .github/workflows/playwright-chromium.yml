@@ -30,14 +30,14 @@ jobs:
           persist-credentials: false
 
       - name: Install pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 11.1.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
           cache: pnpm
 
       - name: Install dependencies
@@ -82,25 +82,12 @@ jobs:
 
   test-chromium-ssr:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
-    name: Chromium SSR (${{ matrix.adapter }}, Node ${{ matrix.node-version }}${{ matrix.svelte-async == 'true' && ', async' || '' }})
+    name: Chromium SSR (Node ${{ matrix.node-version }})
     timeout-minutes: 15
     runs-on: ubuntu-24.04
     strategy:
       matrix:
-        adapter: ['vue', 'react', 'svelte']
-        node-version: ['22.x', '24.x', 'latest']
-        svelte-async: ['false', 'true']
-        exclude:
-          - adapter: 'vue'
-            svelte-async: 'true'
-          - adapter: 'react'
-            svelte-async: 'true'
-          - adapter: 'svelte'
-            node-version: '22.x'
-            svelte-async: 'true'
-          - adapter: 'svelte'
-            node-version: 'latest'
-            svelte-async: 'true'
+        node-version: ['22.x', '24.x', '26.x', 'latest']
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -108,12 +95,12 @@ jobs:
           persist-credentials: false
 
       - name: Install pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 11.1.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node-version }}
           cache: pnpm
@@ -122,7 +109,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build Inertia
-        run: pnpm -r --filter './packages/{core,vite}' --filter './packages/${{ matrix.adapter }}*' build
+        run: pnpm build:all
 
       - name: Get Playwright Version
         id: playwright-version
@@ -145,14 +132,27 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
 
-      - name: Run Playwright SSR Tests
-        run: pnpm test:ssr:${{ matrix.adapter }} --project=chromium
+      - name: Run Playwright SSR Tests (vue)
+        id: vue
+        run: pnpm test:ssr:vue --project=chromium --output=test-results/vue
+
+      - name: Run Playwright SSR Tests (react)
+        if: ${{ !cancelled() && steps.vue.outcome != 'skipped' }}
+        run: pnpm test:ssr:react --project=chromium --output=test-results/react
+
+      - name: Run Playwright SSR Tests (svelte)
+        if: ${{ !cancelled() && steps.vue.outcome != 'skipped' }}
+        run: pnpm test:ssr:svelte --project=chromium --output=test-results/svelte
+
+      - name: Run Playwright SSR Tests (svelte, async)
+        if: ${{ !cancelled() && steps.vue.outcome != 'skipped' && matrix.node-version == '26.x' }}
+        run: pnpm test:ssr:svelte --project=chromium --output=test-results/svelte-async
         env:
-          SVELTE_ASYNC: ${{ matrix.svelte-async }}
+          SVELTE_ASYNC: 'true'
 
       - name: Upload failure screenshots
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-failure-screenshots-${{ matrix.adapter }}-chromium-ssr-node-${{ matrix.node-version }}${{ matrix.svelte-async == 'true' && '-async' || '' }}
+          name: playwright-failure-screenshots-chromium-ssr-node-${{ matrix.node-version }}
           path: test-results

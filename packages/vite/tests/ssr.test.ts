@@ -929,7 +929,7 @@ describe('SSR', () => {
 
       const code = `import { createInertiaApp } from '@inertiajs/vue3'
 createInertiaApp({ resolve: (name) => name })`
-      const result = plugin.transform!(code, 'app.ts', { ssr: true })
+      const result = plugin.transform.handler(code, 'app.ts', { ssr: true })
 
       expect(result?.code).toContain("import createServer from '@inertiajs/vue3/server'")
       expect(result?.code).toContain("import { renderToString } from 'vue/server-renderer'")
@@ -951,7 +951,7 @@ createInertiaApp({ resolve: (name) => name })`
 
       const code = `import { createInertiaApp } from '@inertiajs/svelte'
 createInertiaApp({ resolve: (name) => name })`
-      const result = plugin.transform!(code, 'app.ts', { ssr: true })
+      const result = plugin.transform.handler(code, 'app.ts', { ssr: true })
 
       expect(result?.code).toContain("import createServer from '@inertiajs/svelte/server'")
       expect(result?.code).toContain("import { render } from 'svelte/server'")
@@ -979,7 +979,7 @@ createInertiaApp({ resolve: (name) => name })`
       frameworks.forEach(({ package: pkg, promise }) => {
         const code = `import { createInertiaApp } from '${pkg}'
 createInertiaApp({ resolve: (name) => name })`
-        const result = plugin.transform!(code, 'app.ts', { ssr: true })?.code
+        const result = plugin.transform.handler(code, 'app.ts', { ssr: true })?.code
 
         // Any `await` left at the start of a line would be a top-level await
         expect(result).not.toMatch(/^\S.*\bawait\b/m)
@@ -1000,7 +1000,7 @@ createInertiaApp({ resolve: (name) => name })`
 
       const code = `import { createInertiaApp } from '@inertiajs/vue3'
 createInertiaApp({})`
-      const result = plugin.transform!(code, 'app.ts', { ssr: true })
+      const result = plugin.transform.handler(code, 'app.ts', { ssr: true })
 
       expect(result?.code).toContain('createServer(renderPage, {"port":13715,"cluster":true})')
     })
@@ -1015,7 +1015,7 @@ createInertiaApp({})`
 
       const code = `import { createInertiaApp } from '@inertiajs/vue3'
 createInertiaApp({})`
-      const result = plugin.transform!(code, 'app.ts', { ssr: true })
+      const result = plugin.transform.handler(code, 'app.ts', { ssr: true })
 
       expect(result?.code).toContain('export default renderPage')
       expect(result?.code).toContain('if (import.meta.env.PROD)')
@@ -1032,7 +1032,7 @@ createInertiaApp({})`
 
       const code = `import { createInertiaApp } from '@inertiajs/vue3'
 createInertiaApp({ resolve: (name) => name })`
-      const result = plugin.transform!(code, 'app.ts', { ssr: false })
+      const result = plugin.transform.handler(code, 'app.ts', { ssr: false })
 
       expect(result).toBeNull()
     })
@@ -1046,7 +1046,7 @@ createInertiaApp({ resolve: (name) => name })`
       plugin.configResolved!(createMockConfig(logger, false))
 
       const code = `createInertiaApp({})`
-      const result = plugin.transform!(code, 'app.ts', { ssr: true })
+      const result = plugin.transform.handler(code, 'app.ts', { ssr: true })
 
       expect(result).toBeNull()
     })
@@ -1077,7 +1077,7 @@ createInertiaApp({ resolve: (name) => name })`
 
       const code = `import { createInertiaApp } from '@inertiajs/vue3'
 createInertiaApp({ resolve: (name) => name })`
-      const result = plugin.transform!(code, 'app.ts', { ssr: true })
+      const result = plugin.transform.handler(code, 'app.ts', { ssr: true })
 
       expect(result).toBeNull()
     })

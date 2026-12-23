@@ -9,6 +9,7 @@ import {
   isUrlMethodPair,
   mergeDataIntoQueryString,
   Method,
+  observeFormChanges,
   resetFormFields,
   resolveUrlMethodPairComponent,
   UseFormUtils,
@@ -47,9 +48,9 @@ type FormSubmitter = HTMLElement | null
 
 const noop = () => undefined
 
-const FormContext = createContext<FormComponentRef | undefined>(undefined)
+const FormContext = /* @__PURE__ */ createContext<FormComponentRef | undefined>(undefined)
 
-const Form = forwardRef<FormComponentRef, FormProps>(
+const Form = /* @__PURE__ */ forwardRef<FormComponentRef, FormProps>(
   (
     {
       action = '',
@@ -153,15 +154,15 @@ const Form = forwardRef<FormComponentRef, FormProps>(
       )
     }
 
-    const updateDirtyState = (event: Event) => {
-      if (event.type === 'reset' && (event as CustomEvent).detail?.[FormComponentResetSymbol]) {
+    const updateDirtyState = (event?: Event) => {
+      const isReset = event?.type === 'reset'
+
+      if (isReset && (event as CustomEvent).detail?.[FormComponentResetSymbol]) {
         // When the form is reset programmatically, prevent native reset behavior
         event.preventDefault()
       }
 
-      deferStateUpdate(() =>
-        setIsDirty(event.type === 'reset' ? false : !isEqual(getData(), formDataToObject(defaultData.current))),
-      )
+      deferStateUpdate(() => setIsDirty(isReset ? false : !isEqual(getData(), formDataToObject(defaultData.current))))
     }
 
     const clearErrors = (...names: string[]) => {
@@ -171,16 +172,20 @@ const Form = forwardRef<FormComponentRef, FormProps>(
     }
 
     useEffect(() => {
+      const element = formElement.current!
       defaultData.current = getFormData()
 
       form.setDefaults(getData())
 
       const formEvents: Array<keyof HTMLElementEventMap> = ['input', 'change', 'reset']
 
-      formEvents.forEach((e) => formElement.current!.addEventListener(e, updateDirtyState))
+      formEvents.forEach((e) => element.addEventListener(e, updateDirtyState))
+
+      const stopObservingChanges = observeFormChanges(element, updateDirtyState)
 
       return () => {
-        formEvents.forEach((e) => formElement.current?.removeEventListener(e, updateDirtyState))
+        stopObservingChanges()
+        formEvents.forEach((e) => element.removeEventListener(e, updateDirtyState))
 
         if (cancelOnUnmountRef.current) {
           form.cancel()
@@ -336,13 +341,11 @@ const Form = forwardRef<FormComponentRef, FormProps>(
   },
 )
 
-Form.displayName = 'InertiaForm'
-
 export function useFormContext<TForm extends object = Record<string, any>>(): FormComponentRef<TForm> | undefined {
   return use(FormContext) as FormComponentRef<TForm> | undefined
 }
 
-export default Form as {
+export default /* @__PURE__ */ Object.assign(Form, { displayName: 'InertiaForm' }) as {
   <TForm extends object = Record<string, any>>(
     props: FormProps<TForm> & React.RefAttributes<FormComponentRef<TForm>>,
   ): React.ReactElement

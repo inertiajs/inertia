@@ -439,7 +439,6 @@ test('deferred props do not clear validation errors', async ({ page }) => {
   await expect(page.locator('#page-error')).toHaveText('The name field is required.')
   await expect(page.locator('#form-error')).toBeVisible()
   await expect(page.locator('#form-error')).toHaveText('The name field is required.')
-  await expect(page.getByText('Loading foo...')).toBeVisible()
 
   await deferredResponsePromise
 
@@ -471,7 +470,7 @@ test('it refetches pending deferred props after navigating back', async ({ page 
 test('it only refetches deferred props that were not loaded before navigating away', async ({ page }) => {
   await gotoPageAndWaitForContent(page, '/deferred-props/back-button/a')
 
-  await expect(page.getByText('Loading fast prop...')).toBeVisible()
+  // The fast prop resolves after 100ms, too quickly to reliably observe its loading state
   await expect(page.getByText('Loading slow prop...')).toBeVisible()
 
   await expect(page.getByText('Fast prop loaded')).toBeVisible()
@@ -492,8 +491,8 @@ test('it only refetches deferred props that were not loaded before navigating aw
 test('it does not refetch deferred props that were already loaded on a previous back navigation', async ({ page }) => {
   await gotoPageAndWaitForContent(page, '/deferred-props/back-button/a')
 
-  // Quickly navigate away before deferred props load
-  await expect(page.getByText('Loading fast prop...')).toBeVisible()
+  // Quickly navigate away before the slow deferred prop loads
+  await expect(page.getByText('Loading slow prop...')).toBeVisible()
   await page.getByRole('link', { name: 'Go to Page B' }).click()
   await page.waitForURL('/deferred-props/back-button/b')
 
