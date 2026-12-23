@@ -2705,3 +2705,43 @@ test('it does not crash when InfiniteScroll unmounts right after a page load com
     await page.evaluate(() => window.testing.Inertia.restore('inertia:infinite-scroll-elements:users')?.['2']),
   ).toBeUndefined()
 })
+
+test.describe('Cancelled requests', () => {
+  test('it stops loading when a before listener cancels the request', async ({ page }) => {
+    test.setTimeout(10_000)
+    requests.listen(page)
+    await page.goto('/infinite-scroll/cancelled-request')
+
+    await page.getByLabel('Block with before listener').check()
+    await page.getByRole('button', { name: 'Load next items' }).click()
+
+    await expect(page.getByRole('button', { name: 'Load next items' })).toBeVisible()
+    expect(infiniteScrollRequests()).toHaveLength(0)
+
+    await page.getByLabel('Block with before listener').uncheck()
+    await page.getByRole('button', { name: 'Load next items' }).click()
+
+    await expect(page.getByText('User 30')).toBeVisible()
+    expect(infiniteScrollRequests()).toHaveLength(1)
+  })
+
+  test('it cancels the request when onBefore returns false', async ({ page }) => {
+    test.setTimeout(10_000)
+    requests.listen(page)
+    await page.goto('/infinite-scroll/cancelled-request')
+
+    await page.getByLabel('Block with onBefore').check()
+    await page.getByRole('button', { name: 'Load next items' }).click()
+
+    await expect(page.getByRole('button', { name: 'Load next items' })).toBeVisible()
+    await page.waitForTimeout(500)
+    expect(infiniteScrollRequests()).toHaveLength(0)
+    await expect(page.getByText('User 16')).toBeHidden()
+
+    await page.getByLabel('Block with onBefore').uncheck()
+    await page.getByRole('button', { name: 'Load next items' }).click()
+
+    await expect(page.getByText('User 30')).toBeVisible()
+    expect(infiniteScrollRequests()).toHaveLength(1)
+  })
+})
