@@ -20,6 +20,52 @@ test('it preserves equal props from the previous page', async ({ page }) => {
   await expect(page.locator('#effect-a')).toHaveText('Effect A Count: 1') // preserved
 })
 
+test('it does not re-run effects on props preserved across reloads', async ({ page }) => {
+  const expectEffectCounts = async (count: number) => {
+    await expect(page.locator('#effect-count')).toHaveText(`Effect count: ${count}`)
+    await expect(page.locator('#store-effect-count')).toHaveText(`Store effect count: ${count}`)
+    await expect(page.locator('#layout-effect-count')).toHaveText(`Layout effect count: ${count}`)
+  }
+
+  await page.goto('/preserve-equal-props/reload')
+  await expectEffectCounts(1)
+
+  for (let tick = 1; tick <= 3; tick++) {
+    await page.getByRole('button', { name: 'Reload tick only' }).click()
+    await expect(page.locator('#tick')).toHaveText(`Tick: ${tick}`)
+  }
+
+  await expectEffectCounts(1)
+
+  for (let tick = 4; tick <= 6; tick++) {
+    await page.getByRole('button', { name: 'Reload all props' }).click()
+    await expect(page.locator('#tick')).toHaveText(`Tick: ${tick}`)
+  }
+
+  await expectEffectCounts(1)
+
+  await page.getByRole('button', { name: 'Set flash' }).click()
+  await expect(page.locator('#flash')).toHaveText('Flash: {"message":"Saved"}')
+  await expectEffectCounts(1)
+
+  await page.getByRole('button', { name: 'Change file' }).click()
+  await expect(page.locator('#file')).toHaveText('File: /files/other.pdf')
+  await expectEffectCounts(2)
+})
+
+test('it replaces a locally edited prop with the server value on reload', async ({ page }) => {
+  test.skip(process.env.PACKAGE === 'react', 'React page props are not reactive to local edits')
+
+  await page.goto('/preserve-equal-props/reload')
+
+  await page.getByRole('button', { name: 'Edit file locally' }).click()
+  await expect(page.locator('#file')).toHaveText('File: /files/edited.pdf')
+
+  await page.getByRole('button', { name: 'Reload all props' }).click()
+  await expect(page.locator('#tick')).toHaveText('Tick: 1')
+  await expect(page.locator('#file')).toHaveText('File: /files/report.pdf')
+})
+
 test.describe('persistent layouts', () => {
   const layoutData = [{ method: 'render-function' }, { method: 'shorthand' }] as const
 

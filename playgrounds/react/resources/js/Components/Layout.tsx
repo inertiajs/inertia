@@ -37,9 +37,6 @@ export default function Layout({ children, padding = true }: { children: React.R
         <Link href="/live" className="hover:underline">
           Live
         </Link>
-        <Link href="/chat" className="hover:underline">
-          Chat
-        </Link>
         <Link href="/photo-grid" className="hover:underline">
           Photo Grid
         </Link>

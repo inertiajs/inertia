@@ -143,6 +143,19 @@ app.get('/ssr/head-title', (req, res) =>
   }),
 )
 
+app.get('/ssr/head-title-encoding', (req, res) =>
+  inertia.renderSSR(req, res, {
+    component: 'SSR/HeadTitleEncoding',
+    props: { titleSuffix: 'R&amp;D' },
+  }),
+)
+
+app.get('/ssr/head-with-fragment', (req, res) =>
+  inertia.renderSSR(req, res, {
+    component: 'SSR/HeadWithFragment',
+  }),
+)
+
 app.get('/ssr/head-with-xss-title', (req, res) =>
   inertia.renderSSR(req, res, {
     component: 'SSR/HeadWithXssTitle',
@@ -299,6 +312,8 @@ app.post('/bigint/echo', (req, res) =>
     },
   }),
 )
+
+app.post('/api/bigint/echo', (req, res) => res.json({ value: req.body.value, type: typeof req.body.value }))
 
 // createInertiaApp (unified) test routes
 app.get('/unified', (req, res) =>
@@ -1310,7 +1325,38 @@ app.get('/encrypted-history/private', (req, res) => {
   })
 })
 
+app.get('/encrypted-history/sign-in', (req, res) => {
+  res.setHeader('Set-Cookie', 'encrypted-history-auth=1; Path=/')
+  inertia.render(req, res, {
+    component: 'EncryptedHistory/Page',
+    props: { title: 'Signed in' },
+    encryptHistory: true,
+  })
+})
+
+// Guests who request an account page are all redirected to the same login page
+app.get('/encrypted-history/account/:page', (req, res) => {
+  if (!/(?:^|;\s*)encrypted-history-auth=1(?:;|$)/.test(req.headers.cookie || '')) {
+    return res.redirect(302, '/encrypted-history/login')
+  }
+
+  inertia.render(req, res, {
+    component: 'EncryptedHistory/Page',
+    props: { title: `Account ${req.params.page}` },
+    encryptHistory: true,
+  })
+})
+
+app.get('/encrypted-history/login', (req, res) => {
+  inertia.render(req, res, {
+    component: 'EncryptedHistory/Page',
+    props: { title: 'Log in' },
+    encryptHistory: true,
+  })
+})
+
 app.get('/encrypted-history/logout', (req, res) => {
+  res.setHeader('Set-Cookie', 'encrypted-history-auth=; Path=/; Max-Age=0')
   inertia.render(req, res, {
     component: 'EncryptedHistory/Page',
     props: { title: 'Logged out' },
@@ -2223,6 +2269,15 @@ app.get('/preserve-equal-props', (req, res) => {
   })
 })
 app.post('/preserve-equal-props/back', (req, res) => res.redirect(303, '/preserve-equal-props'))
+app.get('/preserve-equal-props/reload', (req, res) =>
+  inertia.render(req, res, {
+    component: 'PreserveEqualProps/Reload',
+    props: {
+      file: { url: req.query.file === 'other' ? '/files/other.pdf' : '/files/report.pdf', pages: 3 },
+      tick: Number(req.query.tick ?? 0),
+    },
+  }),
+)
 
 app.all('/sleep', (req, res) => setTimeout(() => res.send(''), 2000))
 app.post('/redirect', (req, res) => res.redirect(303, '/dump/get'))
@@ -2553,6 +2608,9 @@ app.get('/infinite-scroll/unmount-race', (req, res) => renderInfiniteScroll(req,
 app.get('/infinite-scroll/unmount-after-mutation', (req, res) =>
   renderInfiniteScroll(req, res, 'InfiniteScroll/UnmountAfterMutation'),
 )
+app.get('/infinite-scroll/unmount-after-load', (req, res) =>
+  renderInfiniteScroll(req, res, 'InfiniteScroll/UnmountAfterLoad'),
+)
 app.get('/infinite-scroll/trigger-both', (req, res) => renderInfiniteScroll(req, res, 'InfiniteScroll/TriggerBoth'))
 app.get('/infinite-scroll/trigger-end-buffer', (req, res) =>
   renderInfiniteScroll(req, res, 'InfiniteScroll/TriggerEndBuffer'),
@@ -2604,6 +2662,9 @@ app.get('/infinite-scroll/programmatic-ref', (req, res) =>
 app.get('/infinite-scroll/short-content', (req, res) =>
   renderInfiniteScroll(req, res, 'InfiniteScroll/ShortContent', 100, false, 5),
 )
+app.get('/infinite-scroll/failed-request', (req, res) =>
+  renderInfiniteScroll(req, res, 'InfiniteScroll/FailedRequest', 15, false, 5),
+)
 app.get('/infinite-scroll/navigate-away', (req, res) => {
   const page = req.query.page ? parseInt(req.query.page) : 1
   const partialReload = !!req.headers['x-inertia-partial-data']
@@ -2619,16 +2680,18 @@ app.get('/infinite-scroll/navigate-away', (req, res) => {
       scrollProps: { users: scrollProp },
     })
 
+  // The navigation must finish before the infinite scroll response arrives, with enough
+  // time in between for slow CI runners to start scrolling while the navigation is pending
   if (partialReload) {
-    setTimeout(render, 1000)
+    setTimeout(render, 2000)
   } else if (orderByDesc) {
-    setTimeout(render, 500)
+    setTimeout(render, 1000)
   } else {
     render()
   }
 })
 app.get('/infinite-scroll/navigate-away/slow-article', (req, res) =>
-  setTimeout(() => inertia.render(req, res, { component: 'Article', props: {} }), 500),
+  setTimeout(() => inertia.render(req, res, { component: 'Article', props: {} }), 1000),
 )
 app.get('/infinite-scroll/invisible-first-child', (req, res) =>
   renderInfiniteScroll(req, res, 'InfiniteScroll/InvisibleFirstChild'),
@@ -4160,6 +4223,38 @@ app.post('/optimistic/rollback/reset', (req, res) => {
   res.redirect(303, '/optimistic/rollback')
 })
 
+const optimisticProjects = {
+  1: [
+    { id: 1, name: 'Write specs', completed: false },
+    { id: 2, name: 'Ship release', completed: false },
+  ],
+  2: [{ id: 3, name: 'Plan roadmap', completed: false }],
+}
+
+app.get('/optimistic/projects/:id', (req, res) =>
+  inertia.render(req, res, {
+    component: 'Optimistic/Project',
+    props: {
+      project: { id: Number(req.params.id), name: `Project ${req.params.id}` },
+      items: req.query.archived
+        ? [{ id: 4, name: 'Archived task', completed: true }]
+        : optimisticProjects[req.params.id],
+    },
+  }),
+)
+
+app.patch('/optimistic/projects/items/:id', (req, res) => {
+  if (req.query.error === '1') {
+    return res.status(500).send('Internal Server Error')
+  }
+
+  const projectId = Object.keys(optimisticProjects).find((id) =>
+    optimisticProjects[id].some((item) => item.id === Number(req.params.id)),
+  )
+
+  res.redirect(303, `/optimistic/projects/${projectId}`)
+})
+
 app.get('/use-page/page1', (req, res) =>
   inertia.render(req, res, {
     component: 'UsePage/Page1',
@@ -4569,6 +4664,22 @@ app.get('/server-head/keyed/next', (req, res) =>
   }),
 )
 
+app.post('/server-head/keyed', (req, res) => {
+  const title = req.body.invalid ? 'Keyed Head Invalid' : 'Keyed Head Submitted'
+
+  return inertia.render(req, res, {
+    component: 'ServerHead',
+    props: {
+      next: '/server-head/keyed/next',
+      head: [
+        `<title data-inertia="title">${title}</title>`,
+        '<meta data-inertia="description" name="description" content="Keyed description submitted">',
+      ],
+      errors: req.body.invalid ? { name: 'The name field is required.' } : {},
+    },
+  })
+})
+
 app.get('/server-head/custom-prop', (req, res) =>
   inertia.render(req, res, {
     component: 'ServerHead',
@@ -4581,6 +4692,21 @@ app.get('/server-head/custom-prop', (req, res) =>
 
 app.get('/head/title-callback', (req, res) =>
   inertia.render(req, res, { component: 'Head/TitleCallback', props: { titleSuffix: 'Account' } }),
+)
+
+app.get('/head/title-callback-encoding', (req, res) =>
+  inertia.render(req, res, { component: 'Head/TitleCallbackEncoding', props: { titleSuffix: 'R&amp;D' } }),
+)
+
+app.get('/server-head/title-callback-encoding', (req, res) =>
+  inertia.render(req, res, {
+    component: 'ServerHead',
+    props: {
+      next: '/server-head',
+      titleSuffix: 'R&amp;D',
+      head: ['<title>Tom &amp; Jerry&#039;s</title>'],
+    },
+  }),
 )
 
 app.get('/head/reactive', (req, res) =>

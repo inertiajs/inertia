@@ -111,4 +111,30 @@ describe('createHeadManager', () => {
       expect(head).not.toContain('<script>alert(')
     })
   })
+
+  describe('title callback', () => {
+    it('passes the decoded title to the callback and escapes its return value', () => {
+      const collected: string[][] = []
+      const received: string[] = []
+
+      const manager = createHeadManager(
+        true,
+        (title) => {
+          received.push(title)
+
+          return title ? `${title} | R&amp;D` : 'R&amp;D'
+        },
+        (elements) => collected.push(elements),
+      )
+
+      expect(collected[collected.length - 1]).toEqual(['<title data-inertia="">R&amp;amp;D</title>'])
+
+      manager.updateServerHead(['<title data-inertia="title">Tom &amp; Jerry&#039;s</title>'])
+
+      expect(received).toContain("Tom & Jerry's")
+      expect(collected[collected.length - 1]).toEqual([
+        '<title data-inertia="title">Tom &amp; Jerry&#39;s | R&amp;amp;D</title>',
+      ])
+    })
+  })
 })
