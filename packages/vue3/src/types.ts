@@ -23,6 +23,10 @@ declare module '@inertiajs/core' {
 }
 
 declare module 'vue' {
+  export interface HTMLAttributes {
+    'head-key'?: string | number | undefined
+  }
+
   export interface ComponentCustomProperties {
     $inertia: typeof router
     $page: Page<PageProps & SharedPageProps>
