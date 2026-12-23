@@ -586,7 +586,7 @@ test.describe('Form Component', () => {
       expect(await page.locator('#state').innerText()).toEqual('Replaced State')
       await page.getByRole('button', { name: 'Submit' }).click()
 
-      await expect(requests.requests).toHaveLength(1)
+      await expect.poll(() => requests.requests.length).toBe(1)
       expect(await page.locator('#state').innerText()).toEqual('Replaced State')
     })
 
@@ -598,7 +598,7 @@ test.describe('Form Component', () => {
       await page.getByRole('button', { name: 'Enable Preserve Url' }).click()
       await page.getByRole('button', { name: 'Submit' }).click()
 
-      await expect(requests.requests).toHaveLength(1)
+      await expect.poll(() => requests.requests.length).toBe(1)
       await expect(page).toHaveURL('form-component/options')
     })
 
@@ -631,7 +631,7 @@ test.describe('Form Component', () => {
 
     test('shows progress during a normal request', async ({ page }) => {
       await page.getByRole('button', { name: 'Submit' }).click()
-      await expect(requests.requests).toHaveLength(1)
+      await expect.poll(() => requests.requests.length).toBe(1)
       await expect(page.locator('#nprogress-appearances')).toHaveText('1')
     })
 
@@ -715,7 +715,7 @@ test.describe('Form Component', () => {
 
       await page.getByRole('button', { name: 'Submit' }).click()
 
-      await expect(requests.requests).toHaveLength(1)
+      await expect.poll(() => requests.requests.length).toBe(1)
 
       await expect(page.locator('#name')).toHaveValue('John Doe')
       await expect(page.locator('#email')).toHaveValue('john@who.biz')
@@ -738,7 +738,7 @@ test.describe('Form Component', () => {
 
       await page.getByRole('button', { name: 'Submit' }).click()
 
-      await expect(requests.requests).toHaveLength(1)
+      await expect.poll(() => requests.requests.length).toBe(1)
 
       // After submit with defaults(), the current values should become the new defaults
       // Values should remain changed (not reset)

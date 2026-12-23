@@ -32,6 +32,9 @@ import type { FrameworkConfig } from './types'
 export type { FrameworkConfig, SSRTemplate } from './types'
 export { InertiaSSROptions }
 
+const TRANSFORM_ID = /\.[jt]sx?$/
+const TRANSFORM_CODE = /createInertiaApp|createServer/
+
 export interface InertiaPluginOptions {
   /**
    * SSR configuration. Pass a string for the entry path, an object for
@@ -205,51 +208,54 @@ export default function inertia(options: InertiaPluginOptions = {}): Plugin {
       }
     },
 
-    transform(code, id, options) {
-      if (!/\.[jt]sx?$/.test(id)) {
-        return null
-      }
-
-      let result = code
-      let ssrMap: string | undefined
-      let pagesMap: string | undefined
-
-      if (!ssrDisabled && options?.ssr && findInertiaAppExport(result)) {
-        const ssrTransform = wrapWithServerBootstrap(
-          result,
-          { port: ssr.port, host: ssr.host, cluster: ssr.cluster, formatErrors: ssr.formatErrors },
-          frameworks,
-        )
-
-        if (ssrTransform) {
-          result = ssrTransform.toString()
-          ssrMap = generateMap(ssrTransform, id)
+    transform: {
+      filter: { id: TRANSFORM_ID, code: TRANSFORM_CODE },
+      handler(code, id, options) {
+        if (!TRANSFORM_ID.test(id) || !TRANSFORM_CODE.test(code)) {
+          return null
         }
-      }
 
-      const pageTransform = transformPageResolution(result, frameworks)
+        let result = code
+        let ssrMap: string | undefined
+        let pagesMap: string | undefined
 
-      if (pageTransform) {
-        if (devServer && pageTransform.pageGlobs.length > 0) {
-          if (options?.ssr) {
-            ssrPageSources.set(id, pageTransform.pageGlobs)
+        if (!ssrDisabled && options?.ssr && findInertiaAppExport(result)) {
+          const ssrTransform = wrapWithServerBootstrap(
+            result,
+            { port: ssr.port, host: ssr.host, cluster: ssr.cluster, formatErrors: ssr.formatErrors },
+            frameworks,
+          )
+
+          if (ssrTransform) {
+            result = ssrTransform.toString()
+            ssrMap = generateMap(ssrTransform, id)
+          }
+        }
+
+        const pageTransform = transformPageResolution(result, frameworks)
+
+        if (pageTransform) {
+          if (devServer && pageTransform.pageGlobs.length > 0) {
+            if (options?.ssr) {
+              ssrPageSources.set(id, pageTransform.pageGlobs)
+            }
+
+            warmupPageFiles(devServer, id, pageTransform.pageGlobs).catch(() => {})
           }
 
-          warmupPageFiles(devServer, id, pageTransform.pageGlobs).catch(() => {})
+          result = pageTransform.code.toString()
+          pagesMap = generateMap(pageTransform.code, id)
         }
 
-        result = pageTransform.code.toString()
-        pagesMap = generateMap(pageTransform.code, id)
-      }
+        if (result === code) {
+          return null
+        }
 
-      if (result === code) {
-        return null
-      }
+        // Ordered last transform first, which is what remapping composes from.
+        const maps = [pagesMap, ssrMap].filter((map) => map !== undefined)
 
-      // Ordered last transform first, which is what remapping composes from.
-      const maps = [pagesMap, ssrMap].filter((map) => map !== undefined)
-
-      return { code: result, map: remapping(maps, () => null).toString() }
+        return { code: result, map: remapping(maps, () => null).toString() }
+      },
     },
 
     configureServer(server) {

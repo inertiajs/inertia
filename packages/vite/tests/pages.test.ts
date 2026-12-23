@@ -143,7 +143,7 @@ describe('pages property transform', () => {
 
     it('does not transform non-JS files', () => {
       const plugin = inertia()
-      const result = plugin.transform!("pages: './Pages'", 'app.vue')
+      const result = plugin.transform.handler("pages: './Pages'", 'app.vue')
 
       expect(result).toBeNull()
     })
@@ -178,7 +178,7 @@ describe('pages property transform', () => {
 
 function transform(code: string): string | null {
   const plugin = inertia()
-  const result = plugin.transform!(code, 'app.ts') as { code: string } | null
+  const result = plugin.transform.handler(code, 'app.ts') as { code: string } | null
   return result?.code ?? null
 }
 
@@ -210,7 +210,7 @@ describe('page warmup', () => {
       const code = `import { createInertiaApp } from '@inertiajs/vue3'
 export default createInertiaApp()`
 
-      plugin.transform!(code, appFile)
+      plugin.transform.handler(code, appFile)
 
       await vi.waitFor(() => {
         expect(warmupRequest).toHaveBeenCalledTimes(3)
@@ -237,7 +237,7 @@ export default createInertiaApp()`
       const code = `import { createInertiaApp } from '@inertiajs/vue3'
 export default createInertiaApp()`
 
-      plugin.transform!(code, appFile)
+      plugin.transform.handler(code, appFile)
 
       await vi.waitFor(() => {
         expect(warmupRequest).toHaveBeenCalledTimes(3)
@@ -261,7 +261,7 @@ export default createInertiaApp()`
     const code = `import { createInertiaApp } from '@inertiajs/vue3'
 export default createInertiaApp({ pages: './Pages' })`
 
-    const result = plugin.transform!(code, 'app.ts')
+    const result = plugin.transform.handler(code, 'app.ts')
 
     expect(result).not.toBeNull()
   })
@@ -275,7 +275,7 @@ export default createInertiaApp({ pages: './Pages' })`
     const code = `import { createInertiaApp } from '@inertiajs/vue3'
 export default createInertiaApp({ pages: './NonExistentDir' })`
 
-    plugin.transform!(code, '/some/fake/path/app.ts')
+    plugin.transform.handler(code, '/some/fake/path/app.ts')
 
     await new Promise((resolve) => setTimeout(resolve, 50))
 
@@ -302,7 +302,7 @@ export default createInertiaApp({ pages: './NonExistentDir' })`
     const ssrLoadModule = vi.fn(async (id: string) => {
       if (id === appFile && !transformed) {
         transformed = true
-        plugin.transform!(appCode, appFile, { ssr: true })
+        plugin.transform.handler(appCode, appFile, { ssr: true })
       }
       return { default: render }
     })
