@@ -20,18 +20,20 @@ const hoverAndClick = async (page: Page, buttonText: string, id: number) => {
 }
 
 test('will not prefetch current page', async ({ page }) => {
-  // These two prefetch requests should be made on mount
+  // These three prefetch requests should be made on mount
   const prefetch2 = page.waitForResponse('prefetch/2')
   const prefetch4 = page.waitForResponse('prefetch/4')
+  const prefetch5 = page.waitForResponse('prefetch/5')
 
   await page.goto('prefetch/1')
 
-  // These two prefetch requests should be made on mount
   const request2 = await prefetch2
   const request4 = await prefetch4
+  const request5 = await prefetch5
 
   expect(request2.request().headers().purpose).toBe('prefetch')
   expect(request4.request().headers().purpose).toBe('prefetch')
+  expect(request5.request().headers().purpose).toBe('prefetch')
 
   requests.listen(page)
   await page.getByRole('link', { name: 'On Hover (Default)' }).hover()
@@ -53,7 +55,7 @@ test('removes single-use prefetch from cache when cacheFor is 0', async ({ page 
 
   // Now that we've used it, it should be removed from the cache
   await page.getByRole('link', { name: 'On Mount (Once)' }).click()
-  await expect(requests.requests.length).toBe(1)
+  await expect.poll(() => requests.requests.length).toBe(1)
 })
 
 test('can prefetch using link props', async ({ page }) => {
@@ -256,12 +258,12 @@ test('can cache links with single cache value', async ({ page }) => {
   requests.listenForFinished(page)
 
   await hoverAndClick(page, '1s Expired (Number)', 3)
-  await expect(requests.finished.length).toBe(1)
+  await expect.poll(() => requests.finished.length).toBe(1)
   const lastLoaded1Fresh = await page.locator('#last-loaded').textContent()
   await expect(lastLoaded1).not.toBe(lastLoaded1Fresh)
 
   await hoverAndClick(page, '1s Expired', 2)
-  await expect(requests.finished.length).toBe(2)
+  await expect.poll(() => requests.finished.length).toBe(2)
   const lastLoaded2Fresh = await page.locator('#last-loaded').textContent()
   await expect(lastLoaded2).not.toBe(lastLoaded2Fresh)
 })
@@ -644,7 +646,7 @@ test.describe('tags', () => {
     requests.listen(page)
     await page.getByRole('link', { name: 'User Page 2' }).click()
     await isTagsPage(page, 2)
-    await expect(requests.requests.length).toBeGreaterThanOrEqual(1)
+    await expect.poll(() => requests.requests.length).toBeGreaterThanOrEqual(1)
 
     requests.listen(page)
     await page.getByRole('link', { name: 'Product Page 3' }).click()
@@ -760,7 +762,7 @@ test.describe('tags', () => {
         requests.listen(page)
         await page.getByRole('link', { name: 'User Page 2' }).click()
         await isTagsPage(page, 2)
-        await expect(requests.requests.length).toBeGreaterThanOrEqual(1)
+        await expect.poll(() => requests.requests.length).toBeGreaterThanOrEqual(1)
 
         requests.listen(page)
         await page.getByRole('link', { name: 'Product Page 3' }).click()

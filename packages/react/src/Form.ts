@@ -48,9 +48,9 @@ type FormSubmitter = HTMLElement | null
 
 const noop = () => undefined
 
-const FormContext = createContext<FormComponentRef | undefined>(undefined)
+const FormContext = /* @__PURE__ */ createContext<FormComponentRef | undefined>(undefined)
 
-const Form = forwardRef<FormComponentRef, FormProps>(
+const Form = /* @__PURE__ */ forwardRef<FormComponentRef, FormProps>(
   (
     {
       action = '',
@@ -341,13 +341,11 @@ const Form = forwardRef<FormComponentRef, FormProps>(
   },
 )
 
-Form.displayName = 'InertiaForm'
-
 export function useFormContext<TForm extends object = Record<string, any>>(): FormComponentRef<TForm> | undefined {
   return use(FormContext) as FormComponentRef<TForm> | undefined
 }
 
-export default Form as {
+export default /* @__PURE__ */ Object.assign(Form, { displayName: 'InertiaForm' }) as {
   <TForm extends object = Record<string, any>>(
     props: FormProps<TForm> & React.RefAttributes<FormComponentRef<TForm>>,
   ): React.ReactElement
