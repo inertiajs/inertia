@@ -41,7 +41,12 @@ export class InitialVisit {
 
         const visitId = uid()
 
-        currentPage.set(data, { preserveScroll: true, preserveState: true, visitId }).then(() => {
+        currentPage.set(data, { preserveScroll: true, preserveState: true, visitId }).then((applied) => {
+          // Back or Forward dropped the page before it was written to history, so it was never shown
+          if (applied === false) {
+            return
+          }
+
           Scroll.restore(scrollRegions)
           fireNavigateEvent(currentPage.get(), { type: 'history', visitId })
         })
