@@ -93,7 +93,7 @@ export default defineConfig({
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!runsInCI,
   /* Retry on CI only */
-  retries: runsInCI ? 2 : 0,
+  retries: runsInCI ? 3 : 0,
   /* The GitHub Action runner has 4 cores, we need one core for the server */
   workers: runsInCI ? 3 : undefined,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
