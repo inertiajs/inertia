@@ -58,20 +58,20 @@
     "es2022-check": "pnpm build:with-deps && es-check es2022 \"dist/index.js\" --checkFeatures --module --noCache --verbose"
   },
   "devDependencies": {
-    "@laravel/echo-react": "^2.4.0",
+    "@laravel/echo-react": "^2.6.5",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "axios": "^1.22.0",
     "es-check": "^9.6.1",
     "esbuild": "^0.28.1",
     "esbuild-node-externals": "^1.23.1",
-    "laravel-echo": "^2.4.0",
+    "laravel-echo": "^2.6.5",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "typescript": "^6.0.3"
   },
   "peerDependencies": {
-    "@laravel/echo-react": "^2.0.0",
+    "@laravel/echo-react": "^2.6.5",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "react": "^19.0.0",

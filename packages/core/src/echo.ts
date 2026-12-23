@@ -7,7 +7,7 @@ import { LiveChannel, LiveChannelType, LiveOptions, LiveTransport } from './type
  */
 export type EchoConnectionStatus = 'connected' | 'connecting' | 'reconnecting' | 'disconnected' | 'failed'
 
-export type EchoChannelType = 'public' | 'private' | 'encrypted' | 'presence'
+type EchoChannelType = 'public' | 'private' | 'encrypted' | 'presence'
 
 /**
  * Kept structural so every `@laravel/echo-*` package satisfies it without core
@@ -19,12 +19,16 @@ export interface EchoInstance {
   encryptedPrivate(name: string): EchoChannel
   join(name: string): EchoChannel
   leaveChannel(name: string): void
-  acquire?(name: string, type: EchoChannelType): EchoChannel
-  release?(name: string, type: EchoChannelType, options?: { keepExisting?: boolean }): unknown
+  share?(name: string, type: EchoChannelType): EchoSharedChannel
   socketId(): string | null | undefined
   connector: {
     onConnectionChange(callback: (status: EchoConnectionStatus) => void): VoidFunction
   }
+}
+
+interface EchoSharedChannel {
+  channel: EchoChannel
+  release(): boolean
 }
 
 export interface EchoChannel {
@@ -112,13 +116,10 @@ export const createEchoTransport = ({ echo, echoIsConfigured }: EchoTransportCon
       const instance = resolve()
       const type = echoChannelTypes[channel.type as LiveChannelType] ?? 'public'
 
-      // Acquiring shares the channel with everything else on this Echo instance,
-      // such as useEcho(), so neither side leaves it while the other still listens
-      const shared = typeof instance.acquire === 'function' && typeof instance.release === 'function'
-
-      const echoChannel = shared
-        ? instance.acquire!(channel.name, type)
-        : subscriberFor(channel)(instance, channel.name)
+      // Sharing counts this listener alongside everything else on this Echo instance,
+      // such as useEcho(), so neither side leaves the channel while the other still listens
+      const shared = typeof instance.share === 'function' ? instance.share(channel.name, type) : null
+      const echoChannel = shared ? shared.channel : subscriberFor(channel)(instance, channel.name)
 
       echoChannel.listen(name, handler)
 
@@ -146,9 +147,8 @@ export const createEchoTransport = ({ echo, echoIsConfigured }: EchoTransportCon
           instance.leaveChannel(liveChannelName(channel))
         }
 
-        // Channels the app joined itself before a live prop used them stay theirs.
-        // Once Echo has left one, the object may be handed out again unwatched.
-        if (shared && instance.release!(channel.name, type, { keepExisting: true }) === true) {
+        // Once Echo has left a shared channel, the object may be handed out again unwatched
+        if (shared?.release()) {
           watched.delete(fullName)
         }
 

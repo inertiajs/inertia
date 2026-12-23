@@ -50,12 +50,12 @@
     "package": "svelte-package --input src"
   },
   "devDependencies": {
-    "@laravel/echo-svelte": "^2.4.0",
+    "@laravel/echo-svelte": "^2.6.5",
     "@sveltejs/package": "^3.0.1",
     "@sveltejs/vite-plugin-svelte": "^7.0.0",
     "axios": "^1.22.0",
     "es-check": "9.5.3",
-    "laravel-echo": "^2.4.0",
+    "laravel-echo": "^2.6.5",
     "publint": "^0.3.17",
     "svelte": "^5.57.3",
     "svelte-check": "^4.4.8",
@@ -64,7 +64,7 @@
     "vite": "^8.3.7"
   },
   "peerDependencies": {
-    "@laravel/echo-svelte": "^2.0.0",
+    "@laravel/echo-svelte": "^2.6.5",
     "svelte": "^5.0.0"
   },
   "dependencies": {

@@ -73,8 +73,8 @@ importers:
         version: 2.1.1(axios@1.22.0)
     devDependencies:
       '@laravel/echo-react':
-        specifier: ^2.4.0
-        version: 2.6.3(pusher-js@8.6.0)(react@19.2.7)
+        specifier: ^2.6.5
+        version: 2.6.5(pusher-js@8.6.0)(react@19.2.7)
       '@types/react':
         specifier: ^19.2.14
         version: 19.2.17
@@ -94,8 +94,8 @@ importers:
         specifier: ^1.23.1
         version: 1.23.1(esbuild@0.28.1)
       laravel-echo:
-        specifier: ^2.4.0
-        version: 2.6.3(pusher-js@8.6.0)
+        specifier: ^2.6.5
+        version: 2.6.5(pusher-js@8.6.0)
       react:
         specifier: ^19.2.4
         version: 19.2.7
@@ -128,8 +128,8 @@ importers:
         version: 19.2.7(react@19.2.7)
     devDependencies:
       '@laravel/echo-react':
-        specifier: ^2.4.0
-        version: 2.6.3(pusher-js@8.6.0)(react@19.2.7)
+        specifier: ^2.6.5
+        version: 2.6.5(pusher-js@8.6.0)(react@19.2.7)
       '@types/node':
         specifier: ^24.10.13
         version: 24.13.2
@@ -140,8 +140,8 @@ importers:
         specifier: ^19.2.3
         version: 19.2.3(@types/react@19.2.17)
       laravel-echo:
-        specifier: ^2.4.0
-        version: 2.6.3(pusher-js@8.6.0)
+        specifier: ^2.6.5
+        version: 2.6.5(pusher-js@8.6.0)
       nodemon:
         specifier: ^3.1.14
         version: 3.1.14
@@ -168,8 +168,8 @@ importers:
         version: 2.1.1(axios@1.22.0)
     devDependencies:
       '@laravel/echo-svelte':
-        specifier: ^2.4.0
-        version: 2.6.3(pusher-js@8.6.0)(svelte@5.57.3)
+        specifier: ^2.6.5
+        version: 2.6.5(pusher-js@8.6.0)(svelte@5.57.3)
       '@sveltejs/package':
         specifier: ^3.0.1
         version: 3.0.1(svelte@5.57.3)(typescript@6.0.3)
@@ -183,8 +183,8 @@ importers:
         specifier: 9.5.3
         version: 9.5.3
       laravel-echo:
-        specifier: ^2.4.0
-        version: 2.6.3(pusher-js@8.6.0)
+        specifier: ^2.6.5
+        version: 2.6.5(pusher-js@8.6.0)
       publint:
         specifier: ^0.3.17
         version: 0.3.21
@@ -217,8 +217,8 @@ importers:
         version: link:../../vite
     devDependencies:
       '@laravel/echo-svelte':
-        specifier: ^2.4.0
-        version: 2.6.3(pusher-js@8.6.0)(svelte@5.57.3)
+        specifier: ^2.6.5
+        version: 2.6.5(pusher-js@8.6.0)(svelte@5.57.3)
       '@sveltejs/vite-plugin-svelte':
         specifier: ^7.0.0
         version: 7.1.2(svelte@5.57.3)(vite@8.3.7(@types/node@24.13.2)(esbuild@0.28.1)(jiti@2.7.0))
@@ -232,8 +232,8 @@ importers:
         specifier: ^3.17.1
         version: 3.19.0(eslint@10.5.0(jiti@2.7.0))(svelte@5.57.3)
       laravel-echo:
-        specifier: ^2.4.0
-        version: 2.6.3(pusher-js@8.6.0)
+        specifier: ^2.6.5
+        version: 2.6.5(pusher-js@8.6.0)
       nodemon:
         specifier: ^3.1.14
         version: 3.1.14
@@ -300,8 +300,8 @@ importers:
         version: 2.1.1(axios@1.22.0)
     devDependencies:
       '@laravel/echo-vue':
-        specifier: ^2.4.0
-        version: 2.6.3(pusher-js@8.6.0)(vue@3.5.43(typescript@6.0.3))
+        specifier: ^2.6.5
+        version: 2.6.5(pusher-js@8.6.0)(vue@3.5.43(typescript@6.0.3))
       axios:
         specifier: ^1.22.0
         version: 1.22.0
@@ -315,8 +315,8 @@ importers:
         specifier: ^1.23.1
         version: 1.23.1(esbuild@0.28.1)
       laravel-echo:
-        specifier: ^2.4.0
-        version: 2.6.3(pusher-js@8.6.0)
+        specifier: ^2.6.5
+        version: 2.6.5(pusher-js@8.6.0)
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -337,8 +337,8 @@ importers:
         version: link:..
     devDependencies:
       '@laravel/echo-vue':
-        specifier: ^2.4.0
-        version: 2.6.3(pusher-js@8.6.0)(vue@3.5.43(typescript@6.0.3))
+        specifier: ^2.6.5
+        version: 2.6.5(pusher-js@8.6.0)(vue@3.5.43(typescript@6.0.3))
       '@types/node':
         specifier: ^24.10.13
         version: 24.13.2
@@ -346,8 +346,8 @@ importers:
         specifier: ^6.0.4
         version: 6.0.7(vite@8.3.7(@types/node@24.13.2)(esbuild@0.28.1)(jiti@2.7.0))(vue@3.5.43(typescript@6.0.3))
       laravel-echo:
-        specifier: ^2.4.0
-        version: 2.6.3(pusher-js@8.6.0)
+        specifier: ^2.6.5
+        version: 2.6.5(pusher-js@8.6.0)
       nodemon:
         specifier: ^3.1.14
         version: 3.1.14
@@ -376,8 +376,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/vite
       '@laravel/echo-react':
-        specifier: ^2.4.0
-        version: 2.6.3(pusher-js@8.6.0)(react@19.2.7)
+        specifier: ^2.6.5
+        version: 2.6.5(pusher-js@8.6.0)(react@19.2.7)
       '@tailwindcss/typography':
         specifier: ^0.5.19
         version: 0.5.20(tailwindcss@4.3.1)
@@ -397,8 +397,8 @@ importers:
         specifier: ^6.0.1
         version: 6.0.1
       laravel-echo:
-        specifier: ^2.4.0
-        version: 2.6.3(pusher-js@8.6.0)
+        specifier: ^2.6.5
+        version: 2.6.5(pusher-js@8.6.0)
       laravel-vite-plugin:
         specifier: ^3.0.0
         version: 3.1.0(vite@8.3.7(@types/node@24.13.2)(esbuild@0.28.1)(jiti@2.7.0))
@@ -433,8 +433,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/vite
       '@laravel/echo-svelte':
-        specifier: ^2.4.0
-        version: 2.6.3(pusher-js@8.6.0)(svelte@5.57.3)
+        specifier: ^2.6.5
+        version: 2.6.5(pusher-js@8.6.0)(svelte@5.57.3)
       '@sveltejs/vite-plugin-svelte':
         specifier: ^7.0.0
         version: 7.1.2(svelte@5.57.3)(vite@8.3.7(@types/node@24.13.2)(esbuild@0.28.1)(jiti@2.7.0))
@@ -445,8 +445,8 @@ importers:
         specifier: ^5.0.8
         version: 5.0.8
       laravel-echo:
-        specifier: ^2.4.0
-        version: 2.6.3(pusher-js@8.6.0)
+        specifier: ^2.6.5
+        version: 2.6.5(pusher-js@8.6.0)
       laravel-vite-plugin:
         specifier: ^3.0.0
         version: 3.1.0(vite@8.3.7(@types/node@24.13.2)(esbuild@0.28.1)(jiti@2.7.0))
@@ -481,8 +481,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/vue3
       '@laravel/echo-vue':
-        specifier: ^2.4.0
-        version: 2.6.3(pusher-js@8.6.0)(vue@3.5.43(typescript@5.9.3))
+        specifier: ^2.6.5
+        version: 2.6.5(pusher-js@8.6.0)(vue@3.5.43(typescript@5.9.3))
       '@tailwindcss/typography':
         specifier: ^0.5.19
         version: 0.5.20(tailwindcss@4.3.1)
@@ -499,8 +499,8 @@ importers:
         specifier: ^6.0.1
         version: 6.0.1
       laravel-echo:
-        specifier: ^2.4.0
-        version: 2.6.3(pusher-js@8.6.0)
+        specifier: ^2.6.5
+        version: 2.6.5(pusher-js@8.6.0)
       laravel-vite-plugin:
         specifier: ^3.0.0
         version: 3.1.0(vite@8.3.7(@types/node@24.13.2)(esbuild@0.28.1)(jiti@2.7.0))
@@ -803,8 +803,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@laravel/echo-react@2.6.3':
-    resolution: {integrity: sha512-KUqMonhI7zcX3EK5xZckAuC6C1iABXrAWx6ikX9DjdpA69LhU9e/BgQ3e3qFxBG+lEhZYNUm27TbeWY9kiR6Ww==}
+  '@laravel/echo-react@2.6.5':
+    resolution: {integrity: sha512-TjvhiM+aEpXs0etAzSKtsxaSM/gaYUEefqV1aPsm/qAJ8CfamNDy9nI+S9H5o4Brs5a1wxHNyamAX+GgMfjKdg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
       pusher-js: '*'
@@ -816,8 +816,8 @@ packages:
       socket.io-client:
         optional: true
 
-  '@laravel/echo-svelte@2.6.3':
-    resolution: {integrity: sha512-X9AvpQvceHDruO4YkudN9h7Da5ohzo9GGhCuhfqJVuJtg3BrLf0iYC8abS8HUR00lzVE+9IGxVRPBaZsDJ9yxg==}
+  '@laravel/echo-svelte@2.6.5':
+    resolution: {integrity: sha512-W5qTVG0z2k06aq3QShzyEYDW2sfs9il0T0Q5w2JbRhCvvQJyp3F9GulQ4IAAm63iGkPBXaeRBqqcwOXuDah9DA==}
     engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
       pusher-js: '*'
@@ -829,8 +829,8 @@ packages:
       socket.io-client:
         optional: true
 
-  '@laravel/echo-vue@2.6.3':
-    resolution: {integrity: sha512-eDZUY4R0qO3qMYPPZqmG4Zgd6SxRqpaGiv70en082iSQ5WfTleKqTKOWgtzX8kcd3xsCI1+aWDSn9KO82+jXXg==}
+  '@laravel/echo-vue@2.6.5':
+    resolution: {integrity: sha512-z2IFiuMbnAQNHHqk7bjATLPtkqRwgbzJc+1/ZbhrrqRc7x3oefECrhdr5fJYQ6SeCoYEoExnnyWZNZdHkvMhlQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
       pusher-js: '*'
@@ -2132,8 +2132,8 @@ packages:
   known-css-properties@0.37.0:
     resolution: {integrity: sha512-JCDrsP4Z1Sb9JwG0aJ8Eo2r7k4Ou5MwmThS/6lcIe1ICyb7UBJKGRIUUdqc2ASdE/42lgz6zFUnzAIhtXnBVrQ==}
 
-  laravel-echo@2.6.3:
-    resolution: {integrity: sha512-I5tIbxIIC0lJMCeAYlo/ywJ2Zacu5uL3iCOOZkbUjT42Tv0LrNXGqMPhENIyJBFJT6C6Xk5jYktSwO6GSINVBQ==}
+  laravel-echo@2.6.5:
+    resolution: {integrity: sha512-PxCcawx3Hq0fAnK4KCogtYmvF5pg4SVltXLfPTFlhUvv79cIF54atywJjLpcpuI+o+kqG70XoBzUh1qZfj4myA==}
     engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
       pusher-js: '*'
@@ -3185,25 +3185,25 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@laravel/echo-react@2.6.3(pusher-js@8.6.0)(react@19.2.7)':
+  '@laravel/echo-react@2.6.5(pusher-js@8.6.0)(react@19.2.7)':
     dependencies:
       react: 19.2.7
     optionalDependencies:
       pusher-js: 8.6.0
 
-  '@laravel/echo-svelte@2.6.3(pusher-js@8.6.0)(svelte@5.57.3)':
+  '@laravel/echo-svelte@2.6.5(pusher-js@8.6.0)(svelte@5.57.3)':
     dependencies:
       svelte: 5.57.3
     optionalDependencies:
       pusher-js: 8.6.0
 
-  '@laravel/echo-vue@2.6.3(pusher-js@8.6.0)(vue@3.5.43(typescript@5.9.3))':
+  '@laravel/echo-vue@2.6.5(pusher-js@8.6.0)(vue@3.5.43(typescript@5.9.3))':
     dependencies:
       vue: 3.5.43(typescript@5.9.3)
     optionalDependencies:
       pusher-js: 8.6.0
 
-  '@laravel/echo-vue@2.6.3(pusher-js@8.6.0)(vue@3.5.43(typescript@6.0.3))':
+  '@laravel/echo-vue@2.6.5(pusher-js@8.6.0)(vue@3.5.43(typescript@6.0.3))':
     dependencies:
       vue: 3.5.43(typescript@6.0.3)
     optionalDependencies:
@@ -4317,7 +4317,7 @@ snapshots:
 
   known-css-properties@0.37.0: {}
 
-  laravel-echo@2.6.3(pusher-js@8.6.0):
+  laravel-echo@2.6.5(pusher-js@8.6.0):
     optionalDependencies:
       pusher-js: 8.6.0
 
