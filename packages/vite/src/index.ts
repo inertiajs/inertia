@@ -17,10 +17,11 @@
  */
 
 import { existsSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { dirname, posix, resolve } from 'node:path'
 import remapping from '@jridgewell/remapping'
 import { glob } from 'tinyglobby'
-import type { Plugin, ViteDevServer } from 'vite'
+import { normalizePath } from 'vite'
+import type { DevEnvironment, Plugin, ViteDevServer } from 'vite'
 import { defaultFrameworks } from './frameworks/index'
 import { transformPageResolution } from './pagesTransform'
 import { generateMap } from './sourceMap'
@@ -30,6 +31,9 @@ import type { FrameworkConfig } from './types'
 
 export type { FrameworkConfig, SSRTemplate } from './types'
 export { InertiaSSROptions }
+
+const TRANSFORM_ID = /\.[jt]sx?$/
+const TRANSFORM_CODE = /createInertiaApp|createServer/
 
 export interface InertiaPluginOptions {
   /**
@@ -95,7 +99,69 @@ function toFrameworkRecord(input?: FrameworkConfig | FrameworkConfig[]): Record<
 async function warmupPageFiles(server: ViteDevServer, sourceFile: string, pageGlobs: string[]): Promise<void> {
   const files = await glob(pageGlobs, { cwd: dirname(sourceFile), absolute: true })
 
-  files.forEach((file) => server.warmupRequest(file))
+  files.forEach((file) => server.warmupRequest(fileToModuleUrl(file, server.config.root)))
+}
+
+/**
+ * Convert an absolute file path to the URL the browser imports it by, the same way Vite's own
+ * `server.warmup` option does: root-relative inside the root, `/@fs/` outside it. Warming up by
+ * file path would register the module under that path, and HMR updates would then use it too.
+ */
+function fileToModuleUrl(file: string, root: string): string {
+  const path = normalizePath(file)
+  const rootWithSlash = normalizePath(root).replace(/\/?$/, '/')
+
+  return path.startsWith(rootWithSlash) ? '/' + path.slice(rootWithSlash.length) : posix.join('/@fs/', path)
+}
+
+/**
+ * Compile page component files for SSR in the background so the first SSR render of each page
+ * is fast. Pages are compiled, never run, so pages that only work in the browser can't fail here.
+ */
+async function warmupSSRPageFiles(
+  server: ViteDevServer,
+  sources: Map<string, string[]>,
+  waitUntilIdle: () => Promise<void>,
+  isClosed: () => boolean,
+): Promise<void> {
+  const transformed = new Set<string>()
+
+  for (const [sourceFile, pageGlobs] of sources) {
+    const files = await glob(pageGlobs, { cwd: dirname(sourceFile), absolute: true })
+
+    for (const file of files) {
+      await waitUntilIdle()
+
+      if (isClosed()) {
+        return
+      }
+
+      await transformWithImports(server.environments.ssr, fileToModuleUrl(file, server.config.root), transformed)
+    }
+  }
+}
+
+/**
+ * Transform a module and everything it imports. Vite does this on its own for the browser, but
+ * not for SSR, where `warmupRequest()` only transforms the module itself.
+ */
+async function transformWithImports(environment: DevEnvironment, url: string, transformed: Set<string>): Promise<void> {
+  if (transformed.has(url)) {
+    return
+  }
+
+  transformed.add(url)
+
+  try {
+    await environment.transformRequest(url)
+  } catch {
+    return
+  }
+
+  const module = await environment.moduleGraph.getModuleByUrl(url)
+  const imports = [...(module?.importedModules ?? [])]
+
+  await Promise.all(imports.map((imported) => transformWithImports(environment, imported.url, transformed)))
 }
 
 export default function inertia(options: InertiaPluginOptions = {}): Plugin {
@@ -105,6 +171,7 @@ export default function inertia(options: InertiaPluginOptions = {}): Plugin {
 
   let entry: string | null = null
   let devServer: ViteDevServer | null = null
+  const ssrPageSources = new Map<string, string[]>()
 
   return {
     name: '@inertiajs/vite',
@@ -141,47 +208,54 @@ export default function inertia(options: InertiaPluginOptions = {}): Plugin {
       }
     },
 
-    transform(code, id, options) {
-      if (!/\.[jt]sx?$/.test(id)) {
-        return null
-      }
-
-      let result = code
-      let ssrMap: string | undefined
-      let pagesMap: string | undefined
-
-      if (!ssrDisabled && options?.ssr && findInertiaAppExport(result)) {
-        const ssrTransform = wrapWithServerBootstrap(
-          result,
-          { port: ssr.port, host: ssr.host, cluster: ssr.cluster, formatErrors: ssr.formatErrors },
-          frameworks,
-        )
-
-        if (ssrTransform) {
-          result = ssrTransform.toString()
-          ssrMap = generateMap(ssrTransform, id)
-        }
-      }
-
-      const pageTransform = transformPageResolution(result, frameworks)
-
-      if (pageTransform) {
-        if (devServer && pageTransform.pageGlobs.length > 0) {
-          warmupPageFiles(devServer, id, pageTransform.pageGlobs).catch(() => {})
+    transform: {
+      filter: { id: TRANSFORM_ID, code: TRANSFORM_CODE },
+      handler(code, id, options) {
+        if (!TRANSFORM_ID.test(id) || !TRANSFORM_CODE.test(code)) {
+          return null
         }
 
-        result = pageTransform.code.toString()
-        pagesMap = generateMap(pageTransform.code, id)
-      }
+        let result = code
+        let ssrMap: string | undefined
+        let pagesMap: string | undefined
 
-      if (result === code) {
-        return null
-      }
+        if (!ssrDisabled && options?.ssr && findInertiaAppExport(result)) {
+          const ssrTransform = wrapWithServerBootstrap(
+            result,
+            { port: ssr.port, host: ssr.host, cluster: ssr.cluster, formatErrors: ssr.formatErrors },
+            frameworks,
+          )
 
-      // Ordered last transform first, which is what remapping composes from.
-      const maps = [pagesMap, ssrMap].filter((map) => map !== undefined)
+          if (ssrTransform) {
+            result = ssrTransform.toString()
+            ssrMap = generateMap(ssrTransform, id)
+          }
+        }
 
-      return { code: result, map: remapping(maps, () => null).toString() }
+        const pageTransform = transformPageResolution(result, frameworks)
+
+        if (pageTransform) {
+          if (devServer && pageTransform.pageGlobs.length > 0) {
+            if (options?.ssr) {
+              ssrPageSources.set(id, pageTransform.pageGlobs)
+            }
+
+            warmupPageFiles(devServer, id, pageTransform.pageGlobs).catch(() => {})
+          }
+
+          result = pageTransform.code.toString()
+          pagesMap = generateMap(pageTransform.code, id)
+        }
+
+        if (result === code) {
+          return null
+        }
+
+        // Ordered last transform first, which is what remapping composes from.
+        const maps = [pagesMap, ssrMap].filter((map) => map !== undefined)
+
+        return { code: result, map: remapping(maps, () => null).toString() }
+      },
     },
 
     configureServer(server) {
@@ -193,6 +267,21 @@ export default function inertia(options: InertiaPluginOptions = {}): Plugin {
       }
 
       let warmingUp = false
+      let closed = false
+      const inFlightRequests = new Set<Promise<void>>()
+
+      const serverClosed = new Promise<void>((resolve) => {
+        server.httpServer?.once('close', () => {
+          closed = true
+          resolve()
+        })
+      })
+
+      const waitUntilIdle = async () => {
+        while (inFlightRequests.size > 0 && !closed) {
+          await Promise.race([Promise.allSettled(inFlightRequests), serverClosed])
+        }
+      }
 
       server.middlewares.use(SSR_ENDPOINT, async (req, res, next) => {
         if (req.method !== 'POST') {
@@ -206,7 +295,15 @@ export default function inertia(options: InertiaPluginOptions = {}): Plugin {
           return
         }
 
-        await handleSSRRequest(server, entry!, req, res, ssr.formatErrors ?? true)
+        const request = handleSSRRequest(server, entry!, req, res, ssr.formatErrors ?? true)
+
+        inFlightRequests.add(request)
+
+        try {
+          await request
+        } finally {
+          inFlightRequests.delete(request)
+        }
       })
 
       server.config.logger.info(`Inertia SSR dev endpoint: ${SSR_ENDPOINT}`)
@@ -217,7 +314,13 @@ export default function inertia(options: InertiaPluginOptions = {}): Plugin {
 
         server
           .ssrLoadModule(entry!)
-          .then(() => server.config.logger.info('Inertia SSR module graph warmed up'))
+          .then(() => {
+            server.config.logger.info('Inertia SSR module graph warmed up')
+
+            if (ssrPageSources.size > 0) {
+              warmupSSRPageFiles(server, ssrPageSources, waitUntilIdle, () => closed).catch(() => {})
+            }
+          })
           .catch((error) =>
             server.config.logger.warn(`Failed to warm up Inertia SSR module graph: ${error?.message ?? error}`),
           )

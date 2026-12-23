@@ -1,6 +1,7 @@
 import {
   CancelToken,
   config,
+  containsBigInt,
   Errors,
   ErrorValue,
   FormDataConvertible,
@@ -17,6 +18,7 @@ import {
   Method,
   objectToFormData,
   Progress,
+  stringifyJson,
   UrlMethodPair,
   UseFormArguments,
   UseFormTransformCallback,
@@ -206,7 +208,7 @@ export default function useHttp<TForm extends FormDataType<TForm>, TResponse = u
       const useFormData = hasFiles(transformedData as Record<string, FormDataConvertible>)
 
       let requestUrl = url
-      let requestData: FormData | string | undefined
+      let requestData: unknown
       let contentType: string | undefined
 
       if (method === 'get') {
@@ -225,7 +227,8 @@ export default function useHttp<TForm extends FormDataType<TForm>, TResponse = u
             config.get('form.forceIndicesArrayFormatInFormData') ? 'indices' : 'brackets',
           )
         } else {
-          requestData = JSON.stringify(transformedData)
+          // Request handlers run before the body is encoded, so they receive a copy of the form data
+          requestData = containsBigInt(transformedData) ? stringifyJson(transformedData) : cloneDeep(transformedData)
           contentType = 'application/json'
         }
       }

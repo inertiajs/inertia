@@ -137,6 +137,12 @@ function build(value: unknown, prefix: string, pairs: string[], arrayFormat: Que
     return
   }
 
+  // { from: new Date(...) } -> "from=2026-01-01T00%3A00%3A00.000Z"
+  if (value instanceof Date) {
+    pairs.push(`${prefix}=${encodeURIComponent(value.toISOString())}`)
+    return
+  }
+
   // { tags: ["vue", "react"] } -> "tags[]=vue&tags[]=react" (brackets)
   //                            -> "tags[0]=vue&tags[1]=react" (indices)
   if (Array.isArray(value)) {
