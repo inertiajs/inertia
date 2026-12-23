@@ -539,3 +539,59 @@ test('it keeps the restored page when the back button is pressed after a deferre
   await expect(page.getByText('This is the home page.')).toBeVisible()
   await expect(page.getByText('Comments loaded')).not.toBeVisible()
 })
+
+test.describe('clearing history across tabs', () => {
+  const visit = (page: Page, url: string) =>
+    page.evaluate((url) => new Promise((resolve) => window.testing.Inertia.visit(url, { onFinish: resolve })), url)
+
+  test('it does not restore history in a tab after another tab cleared it', async ({ page }) => {
+    await page.goto('/history-cookie/sign-in')
+    await visit(page, '/history-cookie/account')
+    await visit(page, '/encrypted-history/public')
+    await expect(page.getByRole('heading', { name: 'Public page' })).toBeVisible()
+
+    const otherTab = await page.context().newPage()
+    await otherTab.goto('/history-cookie/logout')
+    await expect(otherTab.getByRole('heading', { name: 'Logged out' })).toBeVisible()
+
+    // The account entry can no longer be decrypted, so Inertia fetches it, and the guest gets the login page
+    const reload = page.waitForResponse('/history-cookie/account')
+    await page.goBack()
+    await reload
+
+    await expect(page).toHaveURL('/history-cookie/account')
+    await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible()
+    await expect(page.locator('#token')).toHaveCount(0)
+  })
+
+  test('it does not restore history on a subdomain after another subdomain cleared it', async ({
+    page,
+    baseURL,
+    browserName,
+  }) => {
+    test.skip(
+      browserName === 'webkit',
+      'Not verified that WebKit resolves and shares cookies across *.localhost subdomains',
+    )
+
+    const subdomain = (name: string, path: string) => {
+      const url = new URL(path, baseURL)
+      url.hostname = `${name}.app.localhost`
+
+      return url.href
+    }
+
+    await page.goto(subdomain('a', '/history-cookie/sign-in'))
+    await visit(page, '/history-cookie/account')
+    await expect(page.getByRole('heading', { name: 'Account' })).toBeVisible()
+
+    await page.goto(subdomain('b', '/history-cookie/logout'))
+    await expect(page.getByRole('heading', { name: 'Logged out' })).toBeVisible()
+
+    await page.goBack()
+
+    await expect(page).toHaveURL(subdomain('a', '/history-cookie/account'))
+    await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible()
+    await expect(page.locator('#token')).toHaveCount(0)
+  })
+})

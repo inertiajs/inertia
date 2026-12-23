@@ -87,6 +87,11 @@ createInertiaApp({
       },
     },
   }),
+  ...(window.location.pathname.startsWith('/history-cookie') && {
+    defaults: {
+      history: { clearAcrossTabs: window.location.hostname.endsWith('.app.localhost') ? '.app.localhost' : true },
+    },
+  }),
   ...(params.has('withDefaultLayout') && {
     layout: () => DefaultLayout,
   }),

@@ -1,7 +1,12 @@
+import { config } from './config'
 import { parsePage, stringifyPage } from './json'
+import { prefetchedRequests } from './prefetched'
 import { SessionStorage } from './sessionStorage'
+import { uid } from './uid'
 
 const ivLength = 12
+const historyCookieName = 'inertia_history'
+let warnedAboutHistoryCookie = false
 
 export const encryptHistory = async (data: any): Promise<ArrayBuffer> => {
   if (typeof window === 'undefined') {
@@ -11,8 +16,7 @@ export const encryptHistory = async (data: any): Promise<ArrayBuffer> => {
   // A shared IV means an earlier version encrypted entries in this tab, so we start
   // over with a key that has never been used with a repeated IV.
   if (SessionStorage.exists(historySessionStorageKeys.iv)) {
-    SessionStorage.remove(historySessionStorageKeys.key)
-    SessionStorage.remove(historySessionStorageKeys.iv)
+    removeHistoryKey()
   }
 
   const storedKey = await getKeyFromSessionStorage()
@@ -37,6 +41,72 @@ export const encryptHistory = async (data: any): Promise<ArrayBuffer> => {
 export const historySessionStorageKeys = {
   key: 'historyKey',
   iv: 'historyIv',
+  generation: 'historyGeneration',
+}
+
+const removeHistoryKey = (): void => {
+  Object.values(historySessionStorageKeys).forEach((key) => SessionStorage.remove(key))
+}
+
+export const clearHistoryKey = (): void => {
+  removeHistoryKey()
+
+  if (config.get('history.clearAcrossTabs') && typeof document !== 'undefined') {
+    writeHistoryCookie()
+  }
+}
+
+// Session storage belongs to one tab on one origin, so clearing it leaves the keys of other tabs and
+// subdomains intact. With `history.clearAcrossTabs`, each key remembers the cookie value it was created
+// under, and every clear writes a new value, which makes the keys of all other tabs stale.
+const historyCookieValues = (): string[] =>
+  document.cookie
+    .split(/;\s*/)
+    .filter((cookie) => cookie.startsWith(`${historyCookieName}=`))
+    .map((cookie) => cookie.slice(historyCookieName.length + 1))
+
+const writeHistoryCookie = (): void => {
+  const domain = config.get('history.clearAcrossTabs')
+  const value = uid()
+
+  document.cookie = [
+    `${historyCookieName}=${value}`,
+    'Path=/',
+    'SameSite=Lax',
+    ...(typeof domain === 'string' ? [`Domain=${domain}`] : []),
+    ...(window.location.protocol === 'https:' ? ['Secure'] : []),
+  ].join('; ')
+
+  // A blocked cookie or a domain the browser rejects leaves every key stale, which is safe but means
+  // every history entry is fetched from the server again.
+  if (historyCookieValues().join() !== value && !warnedAboutHistoryCookie) {
+    warnedAboutHistoryCookie = true
+    console.warn(`Unable to set the ${historyCookieName} cookie. Check the history.clearAcrossTabs option.`)
+  }
+}
+
+const historyKeyIsStale = (): boolean => {
+  if (!config.get('history.clearAcrossTabs')) {
+    return false
+  }
+
+  const generation = SessionStorage.get(historySessionStorageKeys.generation)
+  const values = historyCookieValues()
+
+  // A missing cookie counts as a clear too, otherwise a key would become valid again once the cookie expires
+  return values.length === 0 || values.some((value) => value !== generation)
+}
+
+const saveGeneration = (): void => {
+  if (!config.get('history.clearAcrossTabs')) {
+    return
+  }
+
+  if (historyCookieValues().length === 0) {
+    writeHistoryCookie()
+  }
+
+  SessionStorage.set(historySessionStorageKeys.generation, historyCookieValues()[0] ?? null)
 }
 
 export const decryptHistory = async (data: ArrayBuffer): Promise<any> => {
@@ -126,6 +196,7 @@ const saveKey = async (key: CryptoKey) => {
   const keyData = await window.crypto.subtle.exportKey('raw', key)
 
   SessionStorage.set(historySessionStorageKeys.key, Array.from(new Uint8Array(keyData)))
+  saveGeneration()
 }
 
 const getOrCreateKey = async (key: CryptoKey | null) => {
@@ -148,6 +219,14 @@ const getKeyFromSessionStorage = async (): Promise<CryptoKey | null> => {
   const stringKey = SessionStorage.get(historySessionStorageKeys.key)
 
   if (!stringKey) {
+    return null
+  }
+
+  // History was cleared in another tab or on another subdomain, so drop what this tab still holds
+  if (historyKeyIsStale()) {
+    removeHistoryKey()
+    prefetchedRequests.removeAll()
+
     return null
   }
 

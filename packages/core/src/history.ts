@@ -1,9 +1,8 @@
 import { cloneDeep, isEqual } from 'es-toolkit'
-import { decryptHistory, encryptHistory, historySessionStorageKeys } from './encryption'
+import { clearHistoryKey, decryptHistory, encryptHistory } from './encryption'
 import { eventHandler } from './eventHandler'
 import { page as currentPage } from './page'
 import Queue from './queue'
-import { SessionStorage } from './sessionStorage'
 import { Page, ScrollRegion } from './types'
 
 const isServer = typeof window === 'undefined'
@@ -303,8 +302,7 @@ class History {
   }
 
   public clear() {
-    SessionStorage.remove(historySessionStorageKeys.key)
-    SessionStorage.remove(historySessionStorageKeys.iv)
+    clearHistoryKey()
   }
 
   public setCurrent(page: Page): void {
