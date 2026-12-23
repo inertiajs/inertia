@@ -3,7 +3,7 @@ import { get } from 'es-toolkit/compat'
 import { computed, defineComponent, h, nextTick, onUnmounted, PropType, ref, SlotsType, watch } from 'vue'
 import { usePage } from './app'
 
-export default defineComponent({
+export default /* @__PURE__ */ defineComponent({
   name: 'WhenVisible',
   slots: Object as SlotsType<{
     default: { fetching: boolean }

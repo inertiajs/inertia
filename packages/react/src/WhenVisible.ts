@@ -132,6 +132,4 @@ const WhenVisible = ({ children, data, params, buffer, as, always, fallback }: W
   return loaded ? resolveChildren() : null
 }
 
-WhenVisible.displayName = 'InertiaWhenVisible'
-
-export default WhenVisible
+export default /* @__PURE__ */ Object.assign(WhenVisible, { displayName: 'InertiaWhenVisible' })

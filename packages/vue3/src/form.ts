@@ -41,7 +41,7 @@ const noop = () => undefined
 
 const FormContextKey: InjectionKey<FormComponentRef> = Symbol('InertiaFormContext')
 
-const Form = defineComponent({
+const Form = /* @__PURE__ */ defineComponent({
   name: 'Form',
   slots: Object as SlotsType<{
     default: FormComponentSlotProps

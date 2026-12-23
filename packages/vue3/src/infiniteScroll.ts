@@ -32,7 +32,7 @@ const resolveHTMLElement = (
   return fallback
 }
 
-const InfiniteScroll = defineComponent({
+const InfiniteScroll = /* @__PURE__ */ defineComponent({
   name: 'InfiniteScroll',
   slots: Object as SlotsType<{
     default: InfiniteScrollSlotProps

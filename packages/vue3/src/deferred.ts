@@ -3,7 +3,7 @@ import { get } from 'es-toolkit/compat'
 import { computed, defineComponent, Fragment, h, onMounted, onUnmounted, ref, type SlotsType } from 'vue'
 import { usePage } from './app'
 
-export default defineComponent({
+export default /* @__PURE__ */ defineComponent({
   name: 'Deferred',
   props: {
     data: {

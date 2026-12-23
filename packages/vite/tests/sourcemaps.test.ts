@@ -27,7 +27,7 @@ function expectOriginalPosition(original: string, generated: string, map: Source
 }
 
 async function transform(code: string, ssr: boolean) {
-  const result = await inertia().transform!(code, '/src/app.ts', { ssr })
+  const result = await inertia().transform.handler(code, '/src/app.ts', { ssr })
 
   if (!result || typeof result === 'string' || !result.map) {
     throw new Error('Expected transformed code with a sourcemap')
@@ -199,7 +199,7 @@ createInertiaApp({ resolve: (name) => name })`
           ssr: (call) => `/* ${call} */\nconst render = ${call}`,
         },
       ],
-    }).transform!(code, '/src/app.ts', { ssr: true })
+    }).transform.handler(code, '/src/app.ts', { ssr: true })
 
     if (!result || typeof result === 'string' || !result.map) {
       throw new Error('Expected transformed code with a sourcemap')

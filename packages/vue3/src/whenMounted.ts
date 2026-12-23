@@ -1,7 +1,7 @@
 import { defineComponent, Fragment, h, onMounted, ref, type SlotsType } from 'vue'
 import { injectHydrationContext } from './hydration'
 
-export default defineComponent({
+export default /* @__PURE__ */ defineComponent({
   name: 'WhenMounted',
   slots: Object as SlotsType<{
     default: {}
