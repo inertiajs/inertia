@@ -115,6 +115,8 @@ const InfiniteScroll = defineComponent({
 
     const loadingPrevious = ref(false)
     const loadingNext = ref(false)
+    const failedPrevious = ref(false)
+    const failedNext = ref(false)
     const requestCount = ref(0)
     const hasPreviousPage = ref(false)
     const hasNextPage = ref(false)
@@ -146,23 +148,35 @@ const InfiniteScroll = defineComponent({
       getScrollableParent: () => scrollableParent.value,
 
       // Request callbacks
-      onBeforePreviousRequest: () => (loadingPrevious.value = true),
-      onBeforeNextRequest: () => (loadingNext.value = true),
-      onCompletePreviousRequest: ({ completed }) => {
+      onBeforePreviousRequest: () => {
+        loadingPrevious.value = true
+        failedPrevious.value = false
+      },
+      onBeforeNextRequest: () => {
+        loadingNext.value = true
+        failedNext.value = false
+      },
+      onCompletePreviousRequest: ({ completed, failed }) => {
         loadingPrevious.value = false
+        failedPrevious.value = failed
 
         if (completed) {
           syncStateFromDataManager()
         }
       },
-      onCompleteNextRequest: ({ completed }) => {
+      onCompleteNextRequest: ({ completed, failed }) => {
         loadingNext.value = false
+        failedNext.value = failed
 
         if (completed) {
           syncStateFromDataManager()
         }
       },
-      onDataReset: syncStateFromDataManager,
+      onDataReset: () => {
+        failedPrevious.value = false
+        failedNext.value = false
+        syncStateFromDataManager()
+      },
     })
 
     syncStateFromDataManager()
@@ -232,10 +246,12 @@ const InfiniteScroll = defineComponent({
 
       const sharedExposed: Pick<
         InfiniteScrollActionSlotProps,
-        'loadingPrevious' | 'loadingNext' | 'hasPrevious' | 'hasNext'
+        'loadingPrevious' | 'loadingNext' | 'failedPrevious' | 'failedNext' | 'hasPrevious' | 'hasNext'
       > = {
         loadingPrevious: loadingPrevious.value,
         loadingNext: loadingNext.value,
+        failedPrevious: failedPrevious.value,
+        failedNext: failedNext.value,
         hasPrevious: hasPreviousPage.value,
         hasNext: hasNextPage.value,
       }
@@ -245,6 +261,7 @@ const InfiniteScroll = defineComponent({
         const headerAutoMode = autoLoad.value && !props.onlyNext
         const exposedPrevious: InfiniteScrollActionSlotProps = {
           loading: loadingPrevious.value,
+          failed: failedPrevious.value,
           fetch: dataManager.fetchPrevious,
           autoMode: headerAutoMode,
           manualMode: !headerAutoMode,
@@ -273,6 +290,9 @@ const InfiniteScroll = defineComponent({
             loading: loadingPrevious.value || loadingNext.value,
             loadingPrevious: loadingPrevious.value,
             loadingNext: loadingNext.value,
+            failed: failedPrevious.value || failedNext.value,
+            failedPrevious: failedPrevious.value,
+            failedNext: failedNext.value,
           }),
         ),
       )
@@ -282,6 +302,7 @@ const InfiniteScroll = defineComponent({
         const footerAutoMode = autoLoad.value && !props.onlyPrevious
         const exposedNext: InfiniteScrollActionSlotProps = {
           loading: loadingNext.value,
+          failed: failedNext.value,
           fetch: dataManager.fetchNext,
           autoMode: footerAutoMode,
           manualMode: !footerAutoMode,

@@ -108,4 +108,25 @@ test.describe('HTTP Handlers', () => {
     const messages = await getMessages(page)
     expect(messages).toContain('params-handler-called')
   })
+
+  test('it passes a copy of the visit data to request handlers', async ({ page }) => {
+    pageLoads.watch(page)
+    await page.goto('/http-handlers')
+
+    await page.getByRole('button', { name: 'Register Data Handler' }).click()
+
+    const responsePromise = page.waitForResponse('**/dump/post')
+    await page.getByRole('button', { name: 'Make Data Request' }).click()
+    await responsePromise
+
+    const dump = await shouldBeDumpPage(page, 'post')
+    expect(dump.form).toEqual({
+      id: '111222333444555666',
+      user: { name: 'John' },
+      addedByHandler: '222333444555666777',
+    })
+
+    const messages = await getMessages(page)
+    expect(messages).toContain('data-handler-called:object')
+  })
 })

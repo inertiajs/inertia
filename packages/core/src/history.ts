@@ -334,6 +334,10 @@ class History {
     this.current = page
   }
 
+  public clearCurrent(): void {
+    this.current = {}
+  }
+
   public isValidState(state: any): boolean {
     return !!state.page
   }

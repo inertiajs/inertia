@@ -7,13 +7,13 @@ permissions:
 jobs:
   test-webkit:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
-    name: WebKit (${{ matrix.adapter }} - shard ${{ matrix.shard }} of 4)
+    name: WebKit (${{ matrix.adapter }} - shard ${{ matrix.shard }} of 2)
     timeout-minutes: 15
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     strategy:
       matrix:
         adapter: ['vue', 'react', 'svelte']
-        shard: ['1', '2', '3', '4']
+        shard: ['1', '2']
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -26,9 +26,9 @@ jobs:
           version: 11.1.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
           cache: pnpm
 
       - name: Install dependencies
@@ -47,7 +47,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: playwright-cache
         with:
-          path: ~/Library/Caches/ms-playwright
+          path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-webkit-${{ steps.playwright-version.outputs.version }}
 
       - name: Install Playwright Browsers
@@ -59,7 +59,10 @@ jobs:
         run: npx playwright install-deps webkit
 
       - name: Run Playwright Tests
-        run: pnpm test:${{ matrix.adapter }} --webkit --shard=${{ matrix.shard }}/4
+        run: pnpm test:${{ matrix.adapter }} --webkit --shard=${{ matrix.shard }}/2
+        env:
+          # The first half of the test files runs faster, so it gets a larger share of the tests
+          PWTEST_SHARD_WEIGHTS: '60:40'
 
       - name: Upload failure screenshots
         if: failure()

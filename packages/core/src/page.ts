@@ -7,7 +7,7 @@ import { prefetchedRequests } from './prefetched'
 import { setPendingDeferredProps } from './propRefreshes'
 import { Scroll } from './scroll'
 import { Component, FlashData, Page, PageEvent, PageHandler, PageResolver, RouterInitParams, Visit } from './types'
-import { hrefToUrl, isSameUrlWithoutHash } from './url'
+import { hrefToUrl, isSameUrlWithoutHash, isSameUrlWithoutQueryOrHash } from './url'
 
 class CurrentPage {
   protected page!: Page
@@ -118,6 +118,12 @@ class CurrentPage {
       }
 
       onCommit()
+
+      // Optimistic updates belong to the page they were made on. Client-side and instant visits don't
+      // pass through a response, so we compare here, before the new page is assigned.
+      if (!this.isSameComponentAndPath(page)) {
+        this.clearOptimisticState()
+      }
 
       page.rememberedState ??= {}
 
@@ -409,6 +415,10 @@ class CurrentPage {
     return replayedProps
   }
 
+  public hasOptimistic(id: number): boolean {
+    return this.pendingOptimistics.some((entry) => entry.id === id)
+  }
+
   public pendingOptimisticCount(): number {
     return this.pendingOptimistics.length
   }
@@ -421,6 +431,10 @@ class CurrentPage {
 
   public isTheSame(page: Page): boolean {
     return this.page.component === page.component
+  }
+
+  public isSameComponentAndPath(page: Page): boolean {
+    return this.isTheSame(page) && isSameUrlWithoutQueryOrHash(hrefToUrl(this.page.url), hrefToUrl(page.url))
   }
 
   public on(event: PageEvent, callback: VoidFunction): VoidFunction {

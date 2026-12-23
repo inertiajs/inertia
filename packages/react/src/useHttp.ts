@@ -17,6 +17,7 @@ import {
   Method,
   objectToFormData,
   Progress,
+  toRequestData,
   UrlMethodPair,
   UseFormArguments,
   UseFormTransformCallback,
@@ -200,37 +201,41 @@ export default function useHttp<TForm extends FormDataType<TForm>, TResponse = u
         setProcessing(true)
       }
 
-      options.onStart?.()
-
-      const transformedData = transformRef.current(dataRef.current)
-      const useFormData = hasFiles(transformedData as Record<string, FormDataConvertible>)
-
-      let requestUrl = url
-      let requestData: FormData | string | undefined
-      let contentType: string | undefined
-
-      if (method === 'get') {
-        const [urlWithParams] = mergeDataIntoQueryString(
-          method,
-          url,
-          transformedData as Record<string, FormDataConvertible>,
-        )
-        requestUrl = urlWithParams
-      } else {
-        if (useFormData) {
-          requestData = objectToFormData(
-            transformedData as Record<string, FormDataConvertible>,
-            new FormData(),
-            null,
-            config.get('form.forceIndicesArrayFormatInFormData') ? 'indices' : 'brackets',
-          )
-        } else {
-          requestData = JSON.stringify(transformedData)
-          contentType = 'application/json'
-        }
-      }
+      let requestStarted = false
 
       try {
+        options.onStart?.()
+
+        const transformedData = transformRef.current(dataRef.current)
+        const useFormData = hasFiles(transformedData as Record<string, FormDataConvertible>)
+
+        let requestUrl = url
+        let requestData: unknown
+        let contentType: string | undefined
+
+        if (method === 'get') {
+          const [urlWithParams] = mergeDataIntoQueryString(
+            method,
+            url,
+            transformedData as Record<string, FormDataConvertible>,
+          )
+          requestUrl = urlWithParams
+        } else {
+          if (useFormData) {
+            requestData = objectToFormData(
+              transformedData as Record<string, FormDataConvertible>,
+              new FormData(),
+              null,
+              config.get('form.forceIndicesArrayFormatInFormData') ? 'indices' : 'brackets',
+            )
+          } else {
+            requestData = toRequestData(transformedData)
+            contentType = 'application/json'
+          }
+        }
+
+        requestStarted = true
+
         const httpResponse = await http.getClient().request({
           method,
           url: requestUrl,
@@ -304,7 +309,9 @@ export default function useHttp<TForm extends FormDataType<TForm>, TResponse = u
           throw new HttpCancelledError('Request was cancelled', url)
         }
 
-        options.onNetworkError?.(error instanceof Error ? error : new Error('Unknown error'))
+        if (requestStarted) {
+          options.onNetworkError?.(error instanceof Error ? error : new Error('Unknown error'))
+        }
 
         throw error
       } finally {

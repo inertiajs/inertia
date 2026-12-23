@@ -59,6 +59,30 @@ test.describe('server head', () => {
     await expect(robots).toHaveCount(0)
   })
 
+  test('it re-syncs server head elements after a visit that stays on the same URL', async ({ page }) => {
+    await page.goto('/server-head/keyed?withServerHead')
+    await page.waitForFunction(
+      () => document.querySelector('title[data-inertia="title"]')?.textContent === 'Keyed Head A',
+    )
+
+    const description = page.locator('meta[name="description"]')
+    const canonical = page.locator('link[rel="canonical"]')
+
+    await clickAndWaitForResponse(page, 'Submit to the same URL', null, 'button')
+
+    await expect(page).toHaveURL(/\/server-head\/keyed\?withServerHead$/)
+    await expect(page).toHaveTitle('Keyed Head Submitted')
+    await expect(description).toHaveAttribute('content', 'Keyed description submitted')
+    await expect(canonical).toHaveCount(0)
+
+    await clickAndWaitForResponse(page, 'Submit invalid data', null, 'button')
+
+    await expect(page).toHaveURL(/\/server-head\/keyed\?withServerHead$/)
+    await expect(page).toHaveTitle('Keyed Head Invalid')
+    await expect(description).toHaveAttribute('content', 'Keyed description submitted')
+    await expect(canonical).toHaveCount(0)
+  })
+
   test('it builds head elements from a callback when serverHead is a function', async ({ page }) => {
     await page.goto('/server-head?withServerHeadCallback')
     await page.waitForSelector('title[data-inertia="server-head-0"]', { state: 'attached' })

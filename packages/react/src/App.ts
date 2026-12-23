@@ -68,8 +68,10 @@ type CurrentPage = {
   key: number | null
 }
 
+type PageRenderOptions = { Component: ReactComponent; props: PageProps; key: number | null }
+
 export interface InertiaAppProps<SharedProps extends PageProps = PageProps> {
-  children?: (options: { Component: ReactComponent; props: PageProps; key: number | null }) => ReactNode
+  children?: (options: PageRenderOptions & { renderPage: () => ReactNode }) => ReactNode
   initialPage: Page<SharedProps>
   initialComponent?: ReactComponent
   resolveComponent?: (name: string, page?: Page) => ReactComponent | Promise<ReactComponent>
@@ -114,7 +116,11 @@ export default function App<SharedProps extends PageProps = PageProps>({
     )
   }, [])
 
-  const dynamicLayoutProps = useSyncExternalStore(store.subscribe, store.get, () => emptySnapshot)
+  const dynamicLayoutProps = useSyncExternalStore(
+    store.subscribe,
+    store.get,
+    typeof window === 'undefined' ? () => emptySnapshot : store.get,
+  )
 
   if (!routerIsInitialized) {
     router.init<ReactComponent>({
@@ -160,17 +166,20 @@ export default function App<SharedProps extends PageProps = PageProps>({
       swapComponent(pending)
     }
 
-    const syncServerHead = (event: { detail: { page: Page } }) => {
-      headManager.updateServerHead(resolveServerHead(event.detail.page, serverHead))
+    const syncServerHead = (event: { detail: { page?: Page } }) => {
+      if (event.detail.page) {
+        headManager.updateServerHead(resolveServerHead(event.detail.page, serverHead))
+      }
     }
 
-    const removeNavigateListener = router.on('navigate', syncServerHead)
-    const removeClientVisitListener = router.on('clientVisit', syncServerHead)
+    const removeListeners = [router.on('navigate', syncServerHead), router.on('clientVisit', syncServerHead)]
 
-    return () => {
-      removeNavigateListener()
-      removeClientVisitListener()
+    if (serverHead) {
+      // A visit that ends on the same URL replaces the history entry and doesn't fire 'navigate'
+      removeListeners.push(router.on('success', syncServerHead), router.on('error', syncServerHead))
     }
+
+    return () => removeListeners.forEach((removeListener) => removeListener())
   }, [])
 
   if (!current.component) {
@@ -181,62 +190,62 @@ export default function App<SharedProps extends PageProps = PageProps>({
     )
   }
 
-  const renderChildren =
-    children ||
-    (({ Component, props, key }) => {
-      const child = createElement(Component, { key, ...props })
+  const renderPage = ({ Component, props, key }: PageRenderOptions): ReactNode => {
+    const child = createElement(Component, { key, ...props })
 
-      let effectiveLayout: unknown
-      let callbackProps: Record<string, unknown> | null = null
-      const layoutValue = Component.layout
+    let effectiveLayout: unknown
+    let callbackProps: Record<string, unknown> | null = null
+    const layoutValue = Component.layout
 
-      if (isLayoutResolver(layoutValue)) {
-        const result = (layoutValue as Function)(props)
+    if (isLayoutResolver(layoutValue)) {
+      const result = (layoutValue as Function)(props)
 
-        if (isValidElement(result)) {
-          return (layoutValue as LayoutFunction)(child)
-        }
+      if (isValidElement(result)) {
+        return (layoutValue as LayoutFunction)(child)
+      }
 
-        if (isPropsObjectOrCallback(result, isComponent)) {
-          effectiveLayout = defaultLayout?.(current.page.component, current.page)
-          callbackProps = result as Record<string, unknown>
-        } else {
-          effectiveLayout = result
-        }
-      } else if (isPropsObject(layoutValue, isComponent)) {
+      if (isPropsObjectOrCallback(result, isComponent)) {
         effectiveLayout = defaultLayout?.(current.page.component, current.page)
-        callbackProps = layoutValue as unknown as Record<string, unknown>
+        callbackProps = result as Record<string, unknown>
       } else {
-        effectiveLayout = layoutValue ?? defaultLayout?.(current.page.component, current.page)
+        effectiveLayout = result
       }
+    } else if (isPropsObject(layoutValue, isComponent)) {
+      effectiveLayout = defaultLayout?.(current.page.component, current.page)
+      callbackProps = layoutValue as unknown as Record<string, unknown>
+    } else {
+      effectiveLayout = layoutValue ?? defaultLayout?.(current.page.component, current.page)
+    }
 
-      let layouts = normalizeLayouts(
-        effectiveLayout,
-        isComponent,
-        layoutValue && !callbackProps ? isRenderFunction : undefined,
-      )
+    let layouts = normalizeLayouts(
+      effectiveLayout,
+      isComponent,
+      layoutValue && !callbackProps ? isRenderFunction : undefined,
+    )
 
-      if (callbackProps) {
-        layouts = layouts.map((l) => ({ ...l, props: { ...l.props, ...callbackProps } }))
-      }
+    if (callbackProps) {
+      layouts = layouts.map((l) => ({ ...l, props: { ...l.props, ...callbackProps } }))
+    }
 
-      if (layouts.length > 0) {
-        return layouts.reduceRight((childNode, layout) => {
-          return createElement(
-            layout.component,
-            {
-              ...props,
-              ...layout.props,
-              ...dynamicLayoutProps.shared,
-              ...(layout.name ? dynamicLayoutProps.named[layout.name] || {} : {}),
-            },
-            childNode,
-          )
-        }, child)
-      }
+    if (layouts.length > 0) {
+      return layouts.reduceRight((childNode, layout) => {
+        return createElement(
+          layout.component,
+          {
+            ...props,
+            ...layout.props,
+            ...dynamicLayoutProps.shared,
+            ...(layout.name ? dynamicLayoutProps.named[layout.name] || {} : {}),
+          },
+          childNode,
+        )
+      }, child)
+    }
 
-      return child
-    })
+    return child
+  }
+
+  const options = { Component: current.component, key: current.key, props: current.page.props }
 
   return createElement(
     HeadContext.Provider,
@@ -244,11 +253,7 @@ export default function App<SharedProps extends PageProps = PageProps>({
     createElement(
       PageContext.Provider,
       { value: current.page },
-      renderChildren({
-        Component: current.component,
-        key: current.key,
-        props: current.page.props,
-      }),
+      children ? children({ ...options, renderPage: () => renderPage(options) }) : renderPage(options),
     ),
   )
 }

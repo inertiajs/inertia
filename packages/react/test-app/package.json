@@ -6,7 +6,7 @@
     "build:ssr-auto": "vite build --config vite.config.ssr-auto.ts --ssr ssr-auto.tsx --outDir dist",
     "dev": "nodemon --watch . --watch ../../core/dist --watch ../../react/dist --ext js,tsx,html,json --ignore dist/ --exec 'vite build .'",
     "lint": "oxlint .",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsrs --noEmit"
   },
   "devDependencies": {
     "@laravel/echo-react": "^2.4.0",
@@ -15,8 +15,9 @@
     "@types/react-dom": "^19.2.3",
     "laravel-echo": "^2.4.0",
     "nodemon": "^3.1.14",
+    "tsrs": "^7.1.0",
     "typescript": "^6.0.3",
-    "vite": "^8.3.5"
+    "vite": "^8.3.7"
   },
   "dependencies": {
     "@inertiajs/core": "workspace:*",
