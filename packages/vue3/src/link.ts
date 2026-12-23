@@ -23,7 +23,7 @@ export interface InertiaLinkProps extends LinkComponentBaseProps {
 
 type InertiaLink = DefineComponent<InertiaLinkProps>
 
-const Link: InertiaLink = /* @__PURE__ */ defineComponent({
+const Link: InertiaLink = defineComponent({
   name: 'Link',
   props: {
     as: {

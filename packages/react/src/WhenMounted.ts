@@ -22,4 +22,6 @@ const WhenMounted = ({ children, fallback }: WhenMountedProps) => {
   return typeof children === 'function' ? children() : children
 }
 
-export default /* @__PURE__ */ Object.assign(WhenMounted, { displayName: 'InertiaWhenMounted' })
+WhenMounted.displayName = 'InertiaWhenMounted'
+
+export default WhenMounted

@@ -79,4 +79,6 @@ const Deferred = ({ children, data, rescue, fallback }: DeferredProps) => {
   return typeof fallback === 'function' ? fallback() : fallback
 }
 
-export default /* @__PURE__ */ Object.assign(Deferred, { displayName: 'InertiaDeferred' })
+Deferred.displayName = 'InertiaDeferred'
+
+export default Deferred

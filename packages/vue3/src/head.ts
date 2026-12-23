@@ -139,7 +139,7 @@ function resolveNode(node: VNode): VNode | VNode[] {
   }
 }
 
-const Head: InertiaHead = /* @__PURE__ */ defineComponent({
+const Head: InertiaHead = defineComponent({
   props: {
     title: {
       type: String,
