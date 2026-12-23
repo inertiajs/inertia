@@ -25,6 +25,7 @@ declare module '@inertiajs/core' {
 declare module 'vue' {
   export interface HTMLAttributes {
     'head-key'?: string | number | undefined
+    'scroll-region'?: boolean | string | undefined
   }
 
   export interface ComponentCustomProperties {
