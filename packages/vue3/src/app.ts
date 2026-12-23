@@ -179,12 +179,14 @@ const App: InertiaApp = defineComponent({
         }
       }
 
-      // A visit that ends on the same URL replaces the history entry and doesn't fire 'navigate',
-      // so we also sync after every server response, whether it succeeded or returned errors.
       router.on('navigate', syncServerHead)
       router.on('clientVisit', syncServerHead)
-      router.on('success', syncServerHead)
-      router.on('error', syncServerHead)
+
+      if (serverHead) {
+        // A visit that ends on the same URL replaces the history entry and doesn't fire 'navigate'
+        router.on('success', syncServerHead)
+        router.on('error', syncServerHead)
+      }
     }
 
     return () => {

@@ -232,8 +232,7 @@ export default async function createInertiaApp<SharedProps extends PageProps = P
       }
     }
 
-    // A visit that ends on the same URL replaces the history entry and doesn't fire 'navigate',
-    // so we also sync after every server response, whether it succeeded or returned errors.
+    // A visit that ends on the same URL replaces the history entry and doesn't fire 'navigate'
     router.on('navigate', syncServerHead)
     router.on('clientVisit', syncServerHead)
     router.on('success', syncServerHead)

@@ -65,26 +65,22 @@ test.describe('server head', () => {
       () => document.querySelector('title[data-inertia="title"]')?.textContent === 'Keyed Head A',
     )
 
+    const description = page.locator('meta[name="description"]')
+    const canonical = page.locator('link[rel="canonical"]')
+
     await clickAndWaitForResponse(page, 'Submit to the same URL', null, 'button')
 
     await expect(page).toHaveURL(/\/server-head\/keyed\?withServerHead$/)
     await expect(page).toHaveTitle('Keyed Head Submitted')
-    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'Keyed description submitted')
-    await expect(page.locator('link[rel="canonical"]')).toHaveCount(0)
-  })
-
-  test('it re-syncs server head elements after a visit to the same URL returns validation errors', async ({ page }) => {
-    await page.goto('/server-head/keyed?withServerHead')
-    await page.waitForFunction(
-      () => document.querySelector('title[data-inertia="title"]')?.textContent === 'Keyed Head A',
-    )
+    await expect(description).toHaveAttribute('content', 'Keyed description submitted')
+    await expect(canonical).toHaveCount(0)
 
     await clickAndWaitForResponse(page, 'Submit invalid data', null, 'button')
 
     await expect(page).toHaveURL(/\/server-head\/keyed\?withServerHead$/)
     await expect(page).toHaveTitle('Keyed Head Invalid')
-    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'Keyed description submitted')
-    await expect(page.locator('link[rel="canonical"]')).toHaveCount(0)
+    await expect(description).toHaveAttribute('content', 'Keyed description submitted')
+    await expect(canonical).toHaveCount(0)
   })
 
   test('it builds head elements from a callback when serverHead is a function', async ({ page }) => {

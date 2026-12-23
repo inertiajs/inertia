@@ -166,19 +166,14 @@ export default function App<SharedProps extends PageProps = PageProps>({
       }
     }
 
-    // A visit that ends on the same URL replaces the history entry and doesn't fire 'navigate',
-    // so we also sync after every server response, whether it succeeded or returned errors.
-    const removeNavigateListener = router.on('navigate', syncServerHead)
-    const removeClientVisitListener = router.on('clientVisit', syncServerHead)
-    const removeSuccessListener = router.on('success', syncServerHead)
-    const removeErrorListener = router.on('error', syncServerHead)
+    const removeListeners = [router.on('navigate', syncServerHead), router.on('clientVisit', syncServerHead)]
 
-    return () => {
-      removeNavigateListener()
-      removeClientVisitListener()
-      removeSuccessListener()
-      removeErrorListener()
+    if (serverHead) {
+      // A visit that ends on the same URL replaces the history entry and doesn't fire 'navigate'
+      removeListeners.push(router.on('success', syncServerHead), router.on('error', syncServerHead))
     }
+
+    return () => removeListeners.forEach((removeListener) => removeListener())
   }, [])
 
   if (!current.component) {
