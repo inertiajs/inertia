@@ -24,6 +24,7 @@ export default () => (
     <h1 data-testid="ssr-title">SSR Suspense Hydration</h1>
 
     <HydrationStatus />
+    <button onClick={() => window.resolveSuspendedContent?.()}>Resolve suspended content</button>
 
     <Suspense fallback={<p data-testid="suspense-fallback">Loading...</p>}>
       <SuspendedContent />

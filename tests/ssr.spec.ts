@@ -341,7 +341,7 @@ test.describe('SSR Suspense', () => {
     await expect(page.getByTestId('suspended-content')).toHaveText('Server rendered content')
     await expect(page.getByTestId('suspense-fallback')).toHaveCount(0)
 
-    await page.evaluate(() => window.resolveSuspendedContent?.())
+    await page.getByRole('button', { name: 'Resolve suspended content' }).click()
 
     await expect(page.getByTestId('suspended-content')).toHaveText('Server rendered content')
     expect(consoleMessages.errors).toHaveLength(0)
