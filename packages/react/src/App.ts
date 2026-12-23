@@ -116,7 +116,11 @@ export default function App<SharedProps extends PageProps = PageProps>({
     )
   }, [])
 
-  const dynamicLayoutProps = useSyncExternalStore(store.subscribe, store.get, () => emptySnapshot)
+  const dynamicLayoutProps = useSyncExternalStore(
+    store.subscribe,
+    store.get,
+    typeof window === 'undefined' ? () => emptySnapshot : store.get,
+  )
 
   if (!routerIsInitialized) {
     router.init<ReactComponent>({
@@ -162,17 +166,20 @@ export default function App<SharedProps extends PageProps = PageProps>({
       swapComponent(pending)
     }
 
-    const syncServerHead = (event: { detail: { page: Page } }) => {
-      headManager.updateServerHead(resolveServerHead(event.detail.page, serverHead))
+    const syncServerHead = (event: { detail: { page?: Page } }) => {
+      if (event.detail.page) {
+        headManager.updateServerHead(resolveServerHead(event.detail.page, serverHead))
+      }
     }
 
-    const removeNavigateListener = router.on('navigate', syncServerHead)
-    const removeClientVisitListener = router.on('clientVisit', syncServerHead)
+    const removeListeners = [router.on('navigate', syncServerHead), router.on('clientVisit', syncServerHead)]
 
-    return () => {
-      removeNavigateListener()
-      removeClientVisitListener()
+    if (serverHead) {
+      // A visit that ends on the same URL replaces the history entry and doesn't fire 'navigate'
+      removeListeners.push(router.on('success', syncServerHead), router.on('error', syncServerHead))
     }
+
+    return () => removeListeners.forEach((removeListener) => removeListener())
   }, [])
 
   if (!current.component) {

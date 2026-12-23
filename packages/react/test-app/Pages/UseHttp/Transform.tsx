@@ -18,6 +18,28 @@ export default () => {
 
   const [lastTransformResponse, setLastTransformResponse] = useState<TransformResponse | null>(null)
 
+  const [transformError, setTransformError] = useState('')
+  const [transformCallbacks, setTransformCallbacks] = useState<string[]>([])
+
+  const performFailingTransform = async () => {
+    transformTest.transform(() => {
+      throw new Error('Transform failed')
+    })
+
+    await transformTest
+      .post('/api/transform', {
+        onNetworkError: () => {
+          setTransformCallbacks((callbacks) => [...callbacks, 'onNetworkError'])
+        },
+        onFinish: () => {
+          setTransformCallbacks((callbacks) => [...callbacks, 'onFinish'])
+        },
+      })
+      .catch((error: Error) => {
+        setTransformError(error.message)
+      })
+  }
+
   const performTransform = async () => {
     try {
       transformTest.transform((data) => ({
@@ -69,6 +91,10 @@ export default () => {
             Original Name: {lastTransformResponse.received.original_name}
           </div>
         )}
+        <button onClick={performFailingTransform}>Submit with failing transform</button>
+        <p id="transform-error">Error: {transformError}</p>
+        <p id="transform-processing">Processing: {transformTest.processing ? 'yes' : 'no'}</p>
+        <p id="transform-callbacks">Callbacks: {transformCallbacks.join(', ')}</p>
       </section>
     </div>
   )

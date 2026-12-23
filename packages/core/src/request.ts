@@ -9,9 +9,9 @@ import {
 import { http } from './http'
 import { HttpCancelledError, HttpResponseError } from './httpErrors'
 import { interceptors } from './interceptors'
-import { containsBigInt, stringifyJson } from './json'
 import { page as currentPage } from './page'
 import { trackPropRefresh, untrackPropRefresh } from './propRefreshes'
+import { toRequestData } from './requestData'
 import { RequestParams } from './requestParams'
 import { Response } from './response'
 import type { ActiveVisit, Page } from './types'
@@ -89,16 +89,10 @@ export class Request {
       const config: HttpRequestConfig = {
         method: this.requestParams.all().method,
         url: urlWithoutHash(this.requestParams.all().url).href,
-        data: this.requestParams.data(),
+        data: toRequestData(this.requestParams.data()),
         signal: this.cancelToken.signal,
         headers: this.getHeaders(),
         onUploadProgress: this.onProgress.bind(this),
-      }
-
-      // The HTTP clients would throw on a BigInt, so those bodies are encoded here
-      if (containsBigInt(config.data)) {
-        config.data = stringifyJson(config.data)
-        config.headers = { 'Content-Type': 'application/json', ...config.headers }
       }
 
       processedConfig = await interceptors.processRequest(this.requestParams.all(), config)

@@ -15,7 +15,7 @@ const ScrollRegionList = ({ user_id }: { user_id?: number }) => {
       <div className="user-text">Clicked user: {user_id || 'none'}</div>
 
       {users.map((user) => (
-        <div key={user.id} style={{ padding: '20px', borderBottom: '1px solid #ccc' }}>
+        <div key={user.id} style={{ padding: '10px', borderBottom: '1px solid #ccc' }}>
           <div style={{ marginBottom: '10px', width: '500px' }}>{user.name}</div>
           <button onClick={() => navigate(user.id)}>Default</button>
           <button onClick={() => navigate(user.id, { preserveScroll: true })}>Preserve True</button>

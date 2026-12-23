@@ -18,6 +18,28 @@ const transformTest = useHttp<{ name: string; email: string }, TransformResponse
 
 const lastTransformResponse = ref<TransformResponse | null>(null)
 
+const transformError = ref('')
+const transformCallbacks = ref<string[]>([])
+
+const performFailingTransform = async () => {
+  transformTest.transform(() => {
+    throw new Error('Transform failed')
+  })
+
+  await transformTest
+    .post('/api/transform', {
+      onNetworkError: () => {
+        transformCallbacks.value.push('onNetworkError')
+      },
+      onFinish: () => {
+        transformCallbacks.value.push('onFinish')
+      },
+    })
+    .catch((error: Error) => {
+      transformError.value = error.message
+    })
+}
+
 const performTransform = async () => {
   try {
     transformTest.transform((data) => ({
@@ -56,6 +78,10 @@ const performTransform = async () => {
         <br />
         Original Name: {{ lastTransformResponse.received.original_name }}
       </div>
+      <button @click="performFailingTransform">Submit with failing transform</button>
+      <p id="transform-error">Error: {{ transformError }}</p>
+      <p id="transform-processing">Processing: {{ transformTest.processing ? 'yes' : 'no' }}</p>
+      <p id="transform-callbacks">Callbacks: {{ transformCallbacks.join(', ') }}</p>
     </section>
   </div>
 </template>

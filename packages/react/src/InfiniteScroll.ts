@@ -78,7 +78,7 @@ interface ComponentProps
   onlyPrevious?: boolean
 }
 
-const InfiniteScroll = forwardRef<InfiniteScrollRef, ComponentProps>(
+const InfiniteScroll = /* @__PURE__ */ forwardRef<InfiniteScrollRef, ComponentProps>(
   (
     {
       data,
@@ -376,6 +376,4 @@ const InfiniteScroll = forwardRef<InfiniteScrollRef, ComponentProps>(
   },
 )
 
-InfiniteScroll.displayName = 'InertiaInfiniteScroll'
-
-export default InfiniteScroll
+export default /* @__PURE__ */ Object.assign(InfiniteScroll, { displayName: 'InertiaInfiniteScroll' })

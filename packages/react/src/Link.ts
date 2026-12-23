@@ -26,7 +26,7 @@ export type InertiaLinkProps = BaseInertiaLinkProps &
   Omit<React.HTMLAttributes<HTMLElement>, keyof BaseInertiaLinkProps> &
   Omit<React.AllHTMLAttributes<HTMLElement>, keyof BaseInertiaLinkProps>
 
-const Link = forwardRef<unknown, InertiaLinkProps>(
+const Link = /* @__PURE__ */ forwardRef<unknown, InertiaLinkProps>(
   (
     {
       children,
@@ -333,6 +333,5 @@ const Link = forwardRef<unknown, InertiaLinkProps>(
     )
   },
 )
-Link.displayName = 'InertiaLink'
 
-export default Link
+export default /* @__PURE__ */ Object.assign(Link, { displayName: 'InertiaLink' })
