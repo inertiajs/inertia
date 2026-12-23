@@ -48,3 +48,9 @@ export type ResolvedComponent = {
 }
 
 export type SvelteInertiaAppConfig = {}
+
+declare module 'svelte/elements' {
+  export interface HTMLAttributes<T extends EventTarget> {
+    'scroll-region'?: boolean | string | undefined
+  }
+}

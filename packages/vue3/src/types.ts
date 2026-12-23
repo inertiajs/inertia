@@ -23,6 +23,10 @@ declare module '@inertiajs/core' {
 }
 
 declare module 'vue' {
+  export interface HTMLAttributes {
+    'scroll-region'?: boolean | string | undefined
+  }
+
   export interface ComponentCustomProperties {
     $inertia: typeof router
     $page: Page<PageProps & SharedPageProps>
