@@ -1,6 +1,7 @@
-import { Head, Link, router } from '@inertiajs/react'
+import { Head, Link, router, usePage } from '@inertiajs/react'
 
 export default ({ foo, next }: { foo: string; next: string }) => {
+  const page = usePage()
   const override = new URLSearchParams(window.location.search).has('override')
 
   const replaceHead = () => {
@@ -21,6 +22,8 @@ export default ({ foo, next }: { foo: string; next: string }) => {
       <p id="foo">{foo}</p>
       <button onClick={() => router.reload({ only: ['foo'] })}>Reload foo</button>
       <button onClick={replaceHead}>Replace head client-side</button>
+      <button onClick={() => router.post(page.url)}>Submit to the same URL</button>
+      <button onClick={() => router.post(page.url, { invalid: true })}>Submit invalid data</button>
       <Link href={next}>Next server head page</Link>
     </div>
   )

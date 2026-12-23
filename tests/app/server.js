@@ -4664,6 +4664,22 @@ app.get('/server-head/keyed/next', (req, res) =>
   }),
 )
 
+app.post('/server-head/keyed', (req, res) => {
+  const title = req.body.invalid ? 'Keyed Head Invalid' : 'Keyed Head Submitted'
+
+  return inertia.render(req, res, {
+    component: 'ServerHead',
+    props: {
+      next: '/server-head/keyed/next',
+      head: [
+        `<title data-inertia="title">${title}</title>`,
+        '<meta data-inertia="description" name="description" content="Keyed description submitted">',
+      ],
+      errors: req.body.invalid ? { name: 'The name field is required.' } : {},
+    },
+  })
+})
+
 app.get('/server-head/custom-prop', (req, res) =>
   inertia.render(req, res, {
     component: 'ServerHead',

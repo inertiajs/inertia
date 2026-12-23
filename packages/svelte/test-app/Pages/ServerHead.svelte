@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Link, router } from '@inertiajs/svelte'
+  import { Link, page, router } from '@inertiajs/svelte'
 
   let { foo, next }: { foo: string; next: string } = $props()
 
@@ -16,5 +16,7 @@
   <p id="foo">{foo}</p>
   <button onclick={() => router.reload({ only: ['foo'] })}>Reload foo</button>
   <button onclick={replaceHead}>Replace head client-side</button>
+  <button onclick={() => router.post(page.url)}>Submit to the same URL</button>
+  <button onclick={() => router.post(page.url, { invalid: true })}>Submit invalid data</button>
   <Link href={next}>Next server head page</Link>
 </div>
