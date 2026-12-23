@@ -63,6 +63,7 @@ const PreserveScroll = ({ foo = 'default' }) => {
       <a href="#" onClick={preserveFalse} data-testid="reset" className="reset">
         Reset Scroll
       </a>
+      <br />
       <a href="#" onClick={preserveCallback} className="preserve-callback">
         Preserve Scroll (Callback)
       </a>

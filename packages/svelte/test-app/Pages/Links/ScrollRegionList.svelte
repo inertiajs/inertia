@@ -24,7 +24,7 @@
   <div class="user-text">Clicked user: {user_id || 'none'}</div>
 
   {#each users as user (user.id)}
-    <div style="padding: 20px; border-bottom: 1px solid #ccc">
+    <div style="padding: 10px; border-bottom: 1px solid #ccc">
       <div style="margin-bottom: 10px; width: 500px">{user.name}</div>
       <button onclick={() => navigate(user.id)}>Default</button>
       <button onclick={() => navigate(user.id, { preserveScroll: true })}> Preserve True </button>

@@ -58,6 +58,19 @@ function registerParamsHandler() {
   window._http_handler_unsubscribers.push(off)
 }
 
+function registerDataHandler() {
+  const off = http.onRequest((config) => {
+    window._http_handler_messages.push(`data-handler-called:${typeof config.data}`)
+
+    return {
+      ...config,
+      data: { ...(config.data as object), addedByHandler: 222333444555666777n },
+    }
+  })
+
+  window._http_handler_unsubscribers.push(off)
+}
+
 function unregisterAll() {
   window._http_handler_unsubscribers.forEach((fn) => fn())
   window._http_handler_unsubscribers = []
@@ -72,6 +85,14 @@ function makeErrorRequest() {
   router.get('/http-handlers/error')
 }
 
+function makeDataRequest() {
+  const data = { id: 111222333444555666n, user: { name: 'John' } }
+
+  router.post('/dump/post', data)
+
+  data.user.name = 'Edited after visit'
+}
+
 onUnmounted(() => window._http_handler_unsubscribers.forEach((fn) => fn()))
 </script>
 
@@ -83,8 +104,10 @@ onUnmounted(() => window._http_handler_unsubscribers.forEach((fn) => fn()))
     <button @click="registerResponseHandler">Register Response Handler</button>
     <button @click="registerErrorHandler">Register Error Handler</button>
     <button @click="registerParamsHandler">Register Params Handler</button>
+    <button @click="registerDataHandler">Register Data Handler</button>
     <button @click="unregisterAll">Unregister All</button>
     <button @click="makeRequest">Make Request</button>
     <button @click="makeErrorRequest">Make Error Request</button>
+    <button @click="makeDataRequest">Make Data Request</button>
   </div>
 </template>

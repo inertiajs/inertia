@@ -52,6 +52,7 @@ const preserveCallbackFalse = (page: Page) => {
       data-testid="preserve-callback"
       >Preserve Scroll (Callback)</Link
     >
+    <br />
     <Link
       href="/links/preserve-scroll-false-page-two"
       :preserve-scroll="preserveCallbackFalse"
