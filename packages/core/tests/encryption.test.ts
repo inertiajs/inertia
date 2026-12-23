@@ -151,6 +151,18 @@ describe('history encryption across tabs', () => {
     await expect(decryptHistory(entry)).rejects.toThrow('Unable to decrypt history')
   })
 
+  it('does not decrypt entries and warns when there is more than one history cookie', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const entry = await encryptHistory(page)
+
+    vi.stubGlobal('document', { cookie: `inertia_history=${cookies.get('inertia_history')}; inertia_history=other` })
+
+    await expect(decryptHistory(entry)).rejects.toThrow('Unable to decrypt history')
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Found more than one inertia_history cookie'))
+
+    warn.mockRestore()
+  })
+
   it('does not decrypt entries encrypted before the option was enabled', async () => {
     config.set('history.clearAcrossTabs', false)
     const entry = await encryptHistory(page)
