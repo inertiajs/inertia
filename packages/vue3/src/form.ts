@@ -29,6 +29,7 @@ import {
   PropType,
   provide,
   ref,
+  RenderFunction,
   SlotsType,
   watch,
 } from 'vue'
@@ -176,7 +177,7 @@ const Form = defineComponent({
       default: false,
     },
   },
-  setup(props, { slots, attrs, expose }) {
+  setup(props, { slots, attrs, expose }): RenderFunction | FormComponentRef {
     const getTransformedData = (): Record<string, FormDataConvertible> => {
       const [_url, data] = getUrlAndData()
 
@@ -440,25 +441,29 @@ export function useFormContext<TForm extends object = Record<string, any>>(): Fo
 }
 
 type TypedFormComponent<TForm extends Record<string, any>> = Omit<typeof Form, 'new'> & {
-  new (...args: ConstructorParameters<typeof Form>): Omit<InstanceType<typeof Form>, '$props' | '$slots'> & {
-    $props: Omit<
-      InstanceType<typeof Form>['$props'],
-      'optimistic' | 'transform' | 'resetOnSuccess' | 'resetOnError' | 'onSubmitComplete'
-    > & {
-      optimistic?: FormComponentProps<TForm>['optimistic']
-      transform?: FormComponentProps<TForm>['transform']
-      resetOnSuccess?: FormComponentProps<TForm>['resetOnSuccess']
-      resetOnError?: FormComponentProps<TForm>['resetOnError']
-      onSubmitComplete?: FormComponentProps<TForm>['onSubmitComplete']
+  new (...args: ConstructorParameters<typeof Form>): Omit<
+    InstanceType<typeof Form>,
+    '$props' | '$slots' | keyof FormComponentRef
+  > &
+    FormComponentRef<TForm> & {
+      $props: Omit<
+        InstanceType<typeof Form>['$props'],
+        'optimistic' | 'transform' | 'resetOnSuccess' | 'resetOnError' | 'onSubmitComplete'
+      > & {
+        optimistic?: FormComponentProps<TForm>['optimistic']
+        transform?: FormComponentProps<TForm>['transform']
+        resetOnSuccess?: FormComponentProps<TForm>['resetOnSuccess']
+        resetOnError?: FormComponentProps<TForm>['resetOnError']
+        onSubmitComplete?: FormComponentProps<TForm>['onSubmitComplete']
+      }
+      $slots: {
+        default: (props: FormComponentSlotProps<TForm>) => any
+      }
     }
-    $slots: {
-      default: (props: FormComponentSlotProps<TForm>) => any
-    }
-  }
 }
 
 export function createForm<TForm extends Record<string, any>>(): TypedFormComponent<TForm> {
-  return Form as TypedFormComponent<TForm>
+  return Form as unknown as TypedFormComponent<TForm>
 }
 
 export default Form
