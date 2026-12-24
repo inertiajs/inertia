@@ -7,7 +7,19 @@ import {
   ReloadOptions,
   useInfiniteScroll,
 } from '@inertiajs/core'
-import { computed, defineComponent, Fragment, h, onMounted, onUnmounted, PropType, ref, SlotsType, watch } from 'vue'
+import {
+  computed,
+  defineComponent,
+  Fragment,
+  h,
+  onMounted,
+  onUnmounted,
+  PropType,
+  ref,
+  RenderFunction,
+  SlotsType,
+  watch,
+} from 'vue'
 import { usePage } from './app'
 
 // Vue-specific element resolver
@@ -99,7 +111,7 @@ const InfiniteScroll = defineComponent({
     },
   },
   inheritAttrs: false,
-  setup(props, { slots, attrs, expose }) {
+  setup(props, { slots, attrs, expose }): RenderFunction | InfiniteScrollRef {
     const itemsElementRef = ref<HTMLElement | null>(null)
     const startElementRef = ref<HTMLElement | null>(null)
     const endElementRef = ref<HTMLElement | null>(null)
