@@ -22,6 +22,7 @@ export interface EchoInstance {
   share?(name: string, type: EchoChannelType): EchoSharedChannel
   socketId(): string | null | undefined
   connector: {
+    connectionStatus?(): EchoConnectionStatus
     onConnectionChange(callback: (status: EchoConnectionStatus) => void): VoidFunction
   }
 }
@@ -32,6 +33,8 @@ interface EchoSharedChannel {
 }
 
 export interface EchoChannel {
+  subscription?: { subscribed: boolean }
+  subscribed?(callback: VoidFunction): unknown
   listen(event: string, callback: (payload: unknown) => void): unknown
   stopListening(event: string, callback: (payload: unknown) => void): unknown
   error(callback: (status: unknown) => void): unknown
@@ -74,7 +77,9 @@ const formatEvent = (event: string): string => {
  */
 export const createEchoTransport = ({ echo, echoIsConfigured }: EchoTransportConfig): LiveTransport => {
   const channels = createLiveChannelTracker()
-  const watchedForErrors = new WeakMap<EchoChannel, Set<string>>()
+  const watchedChannels = new WeakMap<EchoChannel, Set<string>>()
+  const active = new Map<string, { instance: EchoInstance; channel: EchoChannel }>()
+  const pending = new Set<EchoChannel>()
 
   let statusCallback: ((connected: boolean) => void) | null = null
   let watch: { instance: EchoInstance; stop: VoidFunction } | null = null
@@ -82,6 +87,12 @@ export const createEchoTransport = ({ echo, echoIsConfigured }: EchoTransportCon
   // Echo connects the moment it is first resolved, and the socket id is read on
   // every request, so it only comes from an instance a live prop already uses
   let subscribedInstance: EchoInstance | null = null
+
+  const settled = (channel: EchoChannel) => {
+    if (pending.delete(channel) && !pending.size) {
+      statusCallback?.(true)
+    }
+  }
 
   const resolve = (): EchoInstance => {
     if (!echoIsConfigured()) {
@@ -101,11 +112,46 @@ export const createEchoTransport = ({ echo, echoIsConfigured }: EchoTransportCon
     }
 
     watch?.stop()
+    pending.clear()
+
+    // Echo may already be connected when the first live prop joins it.
+    let connected = instance.connector.connectionStatus?.() === 'connected'
+    let hasConnected = connected
+
+    if (connected) {
+      statusCallback(true)
+    }
 
     watch = {
       instance,
       stop: instance.connector.onConnectionChange((status: EchoConnectionStatus) => {
-        statusCallback?.(status === 'connected')
+        if (status !== 'connected') {
+          connected = false
+          pending.clear()
+          statusCallback?.(false)
+          return
+        }
+
+        if (connected) {
+          return
+        }
+
+        // Pusher and Reverb reconnect the socket before authorizing channels.
+        // Wait for those subscriptions so a broadcast cannot slip past the reload.
+        if (hasConnected) {
+          active.forEach((entry) => {
+            if (entry.instance === instance && entry.channel.subscription?.subscribed === false) {
+              pending.add(entry.channel)
+            }
+          })
+        }
+
+        connected = true
+        hasConnected = true
+
+        if (!pending.size) {
+          statusCallback?.(true)
+        }
       }),
     }
   }
@@ -126,16 +172,26 @@ export const createEchoTransport = ({ echo, echoIsConfigured }: EchoTransportCon
       subscribedInstance = instance
       watchConnection(instance)
 
-      const isFirstListener = channels.acquire(channel)
+      channels.acquire(channel)
+      const fullName = liveChannelName(channel)
+
+      if (echoChannel.subscribed && echoChannel.subscription) {
+        active.set(fullName, { instance, channel: echoChannel })
+      }
 
       // Echo offers no way to unbind this. Leaving discards the channel object,
       // but a shared one can outlive every live prop, so it binds once per object.
-      const fullName = liveChannelName(channel)
-      const watched = watchedForErrors.get(echoChannel) ?? new Set<string>()
+      const watched = watchedChannels.get(echoChannel) ?? new Set<string>()
 
-      if (shared ? !watched.has(fullName) : isFirstListener) {
-        watchedForErrors.set(echoChannel, watched.add(fullName))
-        echoChannel.error((status: unknown) => warnRejectedLiveChannel(fullName, status))
+      if (!watched.has(fullName)) {
+        watchedChannels.set(echoChannel, watched.add(fullName))
+        if (echoChannel.subscription) {
+          echoChannel.subscribed?.(() => settled(echoChannel))
+        }
+        echoChannel.error((status: unknown) => {
+          warnRejectedLiveChannel(fullName, status)
+          settled(echoChannel)
+        })
       }
 
       return () => {
@@ -143,8 +199,13 @@ export const createEchoTransport = ({ echo, echoIsConfigured }: EchoTransportCon
 
         // Unbinding the callback leaves the channel itself subscribed, so the
         // last listener has to leave it as well
-        if (channels.release(channel) && !shared) {
-          instance.leaveChannel(liveChannelName(channel))
+        if (channels.release(channel)) {
+          active.delete(fullName)
+          settled(echoChannel)
+          if (!shared) {
+            instance.leaveChannel(fullName)
+            watched.delete(fullName)
+          }
         }
 
         // Once Echo has left a shared channel, the object may be handed out again unwatched
@@ -169,6 +230,7 @@ export const createEchoTransport = ({ echo, echoIsConfigured }: EchoTransportCon
 
       return () => {
         statusCallback = null
+        pending.clear()
         watch?.stop()
         watch = null
       }

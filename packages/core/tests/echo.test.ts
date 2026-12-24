@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createEchoTransport, type EchoChannel, type EchoInstance } from '../src/echo'
+import { createEchoTransport, type EchoChannel, type EchoConnectionStatus, type EchoInstance } from '../src/echo'
 import { orders } from './liveHarness'
 
 const fakeEcho = (label: string, log: string[]) => {
@@ -83,7 +83,109 @@ const sharingEcho = (log: string[]): EchoInstance => {
   }
 }
 
+const reconnectingEcho = () => {
+  const instance = sharingEcho([])
+  let notify: (status: EchoConnectionStatus) => void
+  instance.connector.onConnectionChange = (callback) => {
+    notify = callback
+    return () => {}
+  }
+
+  const channel = (name: string) => {
+    const subscribed = vi.fn<(callback: VoidFunction) => void>()
+    const error = vi.fn<(callback: (reason: unknown) => void) => void>()
+    const subscription = { subscribed: false }
+    Object.assign(instance.private(name), { subscribed, error, subscription })
+
+    return {
+      succeed: () => {
+        subscription.subscribed = true
+        subscribed.mock.calls.forEach(([callback]) => callback())
+      },
+      reject: () => error.mock.calls.forEach(([callback]) => callback(403)),
+    }
+  }
+
+  const transport = createEchoTransport({ echo: () => instance, echoIsConfigured: () => true })
+  const status = vi.fn()
+  transport.onStatusChange!(status)
+
+  return { channel, transport, status, connection: (state: EchoConnectionStatus) => notify(state) }
+}
+
 describe('echo transport', () => {
+  it('waits for the private channel to resubscribe before reporting a reconnect', () => {
+    const { channel, transport, status, connection } = reconnectingEcho()
+    const order = channel(orders.name)
+    transport.subscribe(orders, 'OrderUpdated', () => {})
+    transport.subscribe(orders, 'OrderShipped', () => {})
+
+    connection('connected')
+    connection('reconnecting')
+    connection('connected')
+    connection('connected')
+
+    expect(status.mock.calls).toEqual([[true], [false]])
+
+    order.succeed()
+
+    expect(status.mock.calls).toEqual([[true], [false], [true]])
+  })
+
+  it('ignores a late confirmation after another disconnect', () => {
+    const { channel, transport, status, connection } = reconnectingEcho()
+    const order = channel(orders.name)
+    transport.subscribe(orders, 'OrderUpdated', () => {})
+
+    connection('connected')
+    connection('disconnected')
+    connection('connected')
+    connection('disconnected')
+    order.succeed()
+
+    expect(status.mock.calls).toEqual([[true], [false], [false]])
+  })
+
+  it('does not let a rejected channel block the others after a reconnect', () => {
+    const { channel, transport, status, connection } = reconnectingEcho()
+    const order = channel(orders.name)
+    const invoices = channel('invoices')
+    transport.subscribe(orders, 'OrderUpdated', () => {})
+    transport.subscribe({ type: 'private', name: 'invoices' }, 'InvoicePaid', () => {})
+
+    connection('connected')
+    connection('disconnected')
+    connection('connected')
+    order.succeed()
+    expect(status).toHaveBeenLastCalledWith(false)
+
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      invoices.reject()
+      expect(warn).toHaveBeenCalledOnce()
+      expect(status).toHaveBeenLastCalledWith(true)
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  it('stops waiting only when the last listener leaves a pending channel', () => {
+    const { channel, transport, status, connection } = reconnectingEcho()
+    const order = channel(orders.name)
+    const stopUpdated = transport.subscribe(orders, 'OrderUpdated', () => {})
+    const stopShipped = transport.subscribe(orders, 'OrderShipped', () => {})
+
+    connection('connected')
+    connection('disconnected')
+    connection('connected')
+    stopUpdated()
+    expect(status).toHaveBeenLastCalledWith(false)
+    stopShipped()
+    expect(status).toHaveBeenLastCalledWith(true)
+    order.succeed()
+    expect(status).toHaveBeenCalledTimes(3)
+  })
+
   it('removes a listener from the instance it joined, even after Echo is reconfigured', () => {
     const log: string[] = []
     const first = fakeEcho('first', log)
