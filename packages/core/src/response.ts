@@ -289,6 +289,7 @@ export class Response {
 
     this.preserveEqualProps(pageResponse)
 
+    this.requestParams.setPreserveOptions(pageResponse)
     await this.setRememberedState(pageResponse)
 
     // The request may have been cancelled while the response was being prepared,
@@ -303,8 +304,6 @@ export class Response {
     const leavesPage = this.requestParams.leavesPage(currentPageUrl, responseUrl)
 
     const keepsCurrentUrl = this.keepsCurrentUrl(currentPageUrl, responseUrl)
-
-    this.requestParams.setPreserveOptions(pageResponse)
 
     const queryMethodData = this.queryMethodData(pageResponse)
 
