@@ -227,6 +227,28 @@ test.describe('useHttp', () => {
       await expect(page.locator('#query-result')).toContainText('Name: John')
       await expect(page.locator('#query-result')).toContainText('Query String: {}')
     })
+
+    test('it does not listen for upload progress on QUERY requests', async ({ page }) => {
+      await page.addInitScript(() => {
+        const onprogress = Object.getOwnPropertyDescriptor(XMLHttpRequestEventTarget.prototype, 'onprogress')!
+
+        Object.defineProperty(XMLHttpRequestUpload.prototype, 'onprogress', {
+          ...onprogress,
+          set(listener) {
+            ;(window as any).uploadListenerAttached = true
+            onprogress.set!.call(this, listener)
+          },
+        })
+      })
+
+      await page.goto('/use-http/methods')
+
+      await page.fill('#query-name', 'John')
+      await page.click('#query-button')
+
+      await expect(page.locator('#query-result')).toContainText('QUERY Success')
+      expect(await page.evaluate(() => (window as any).uploadListenerAttached)).toBeUndefined()
+    })
   })
 
   test.describe('Transform', () => {

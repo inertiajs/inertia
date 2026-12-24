@@ -136,7 +136,8 @@ export class XhrHttpClient implements HttpClient {
 
       setHeaders(xhr, config)
 
-      if (config.onUploadProgress) {
+      // Safari fails QUERY requests that have an upload listener (WebKit bug 336417)
+      if (config.onUploadProgress && config.method.toLowerCase() !== 'query') {
         xhr.upload.onprogress = (event: ProgressEvent) => {
           const progress = event.lengthComputable ? event.loaded / event.total : undefined
 
