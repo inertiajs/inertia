@@ -3903,6 +3903,12 @@ app.get('/live', (req, res) => {
   }, delay)
 })
 
+// A form that posts somewhere else and redirects back to the live page, slowed so
+// a broadcast can arrive while it is still in flight
+app.post('/live/submit', (req, res) =>
+  setTimeout(() => res.redirect(303, '/live'), parseInt(req.query.delay || '0', 10)),
+)
+
 // Live props over the Echo transport. Every channel type is represented, and two
 // props share a channel through different events so the transport has to refcount.
 const echoLiveProps = (drop, swap) => {
