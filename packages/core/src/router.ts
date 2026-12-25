@@ -566,7 +566,7 @@ export class Router {
     params: ClientSideVisitOptions<TProps>,
     { replace = false }: { replace?: boolean } = {},
   ): void {
-    this.clientVisitQueue.add(() => this.performClientVisit(params, { replace }))
+    currentPage.trackUpdate(this.clientVisitQueue.add(() => this.performClientVisit(params, { replace })))
   }
 
   protected performClientVisit<TProps = Page['props']>(

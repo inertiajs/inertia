@@ -25,6 +25,33 @@ async function scrollToBottom(page: Page) {
   await page.waitForFunction((target: number) => window.scrollY >= target - 2, scrollTarget)
 }
 
+async function loadSecondPage(page: Page) {
+  await expect(page.getByText('User 15')).toBeVisible()
+  await scrollToBottom(page)
+  await expect(page.locator('[data-user-id="30"]')).toHaveAttribute('data-infinite-scroll-page', '2')
+}
+
+async function scrollWhilePending(page: Page) {
+  const url = page.url()
+  await page.locator('[data-user-id="22"]').evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  // Keep the visit unresolved past the 250ms scroll debounce.
+  await page.waitForTimeout(500)
+  expect(page.url()).toBe(url)
+}
+
+async function holdEncryption(page: Page, url: string) {
+  await page.evaluate((url) => {
+    const encrypt = crypto.subtle.encrypt.bind(crypto.subtle)
+    crypto.subtle.encrypt = async (...args) => {
+      const result = await encrypt(...args)
+      if (!window.releaseHeldResponse && new TextDecoder().decode(args[2]).includes(url)) {
+        await new Promise<void>((resolve) => (window.releaseHeldResponse = resolve))
+      }
+      return result
+    }
+  }, url)
+}
+
 async function smoothScrollTo(page: any, targetY: number) {
   // The { behavior: 'smooth' } option has different implementation across browsers, so we do our
   // own 'smooth' scroll by scrolling halfway first, then to the target after a short delay...
@@ -1359,6 +1386,206 @@ test.describe('Component customization', () => {
 })
 
 test.describe('URL query string management', () => {
+  test('Back discards scroll updates deferred by a cancelled visit', async ({ page }) => {
+    await page.goto('/visits/interrupted-visit')
+    await page.getByRole('link', { name: 'Open the held page' }).click()
+    await page.waitForFunction(() => window.releaseHeldComponent !== undefined)
+    await page.evaluate(() => {
+      window.releaseHeldComponent!()
+      window.releaseHeldComponent = undefined
+    })
+    await expect(page.getByText('This is the held page.')).toBeVisible()
+    await page.evaluate(() => window.testing.Inertia.visit('/infinite-scroll/update-query-string'))
+    await loadSecondPage(page)
+    await page.evaluate(() => window.testing.Inertia.visit('/visits/interrupted-visit/held?new=1'))
+    await page.waitForFunction(() => window.releaseHeldComponent !== undefined)
+    await scrollWhilePending(page)
+    await page.evaluate(() => {
+      window.releaseHeldComponent = undefined
+    })
+    await page.goBack()
+    await page.waitForFunction(() => window.releaseHeldComponent !== undefined)
+    await page.waitForTimeout(300)
+    await expect(page).toHaveURL('/visits/interrupted-visit/held')
+    await page.evaluate(() => window.releaseHeldComponent!())
+    await expect(page.getByText('This is the held page.')).toBeVisible()
+  })
+
+  test('a throwing client props callback does not block later scroll updates', async ({ page }) => {
+    await page.goto('/infinite-scroll/update-query-string')
+    await loadSecondPage(page)
+    await expect(
+      page.evaluate(() =>
+        window.testing.Inertia.push({
+          props: () => {
+            throw new Error('Invalid props')
+          },
+        }),
+      ),
+    ).rejects.toThrow('Invalid props')
+    await page.locator('[data-user-id="22"]').evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    await expect(page).toHaveURL('/infinite-scroll/update-query-string?page=2')
+  })
+
+  for (const visit of ['navigation', 'partial reload', 'client push', 'client push followed by navigation']) {
+    test(`it waits for component resolution during ${visit} before syncing the visible page`, async ({ page }) => {
+      const url = '/infinite-scroll/update-query-string?tab=2'
+      await page.goto(`/infinite-scroll/update-query-string?holdUrl=${encodeURIComponent(url)}`)
+      await loadSecondPage(page)
+
+      if (visit === 'partial reload') {
+        await page.route(url, async (route) => {
+          const response = await route.fetch()
+          const json = await response.json()
+          json.props.tab = 2
+          await route.fulfill({ response, json })
+        })
+      }
+
+      await page.evaluate(
+        ({ visit, url }) => {
+          const router = window.testing.Inertia
+          const options = { preserveState: true, preserveScroll: true }
+
+          if (visit === 'navigation') {
+            router.visit('/visits/interrupted-visit/held')
+          } else if (visit === 'partial reload') {
+            router.visit(url, {
+              ...options,
+              only: ['tab'],
+              onSuccess: () =>
+                new Promise<void>((resolve) => {
+                  document.addEventListener('inertia:clientVisit', () => resolve(), { once: true })
+                }),
+            })
+          } else {
+            router.push({ ...options, url })
+          }
+        },
+        { visit, url },
+      )
+
+      await page.waitForFunction(() => window.releaseHeldComponent !== undefined)
+      await scrollWhilePending(page)
+
+      if (visit === 'client push followed by navigation') {
+        const releasePush = await page.evaluateHandle(() => {
+          const release = window.releaseHeldComponent!
+          window.releaseHeldComponent = undefined
+          window.testing.Inertia.visit('/visits/interrupted-visit/held')
+          return release
+        })
+        await page.waitForFunction(() => window.releaseHeldComponent !== undefined)
+        await releasePush.evaluate((release) => release())
+      }
+
+      await page.evaluate(() => window.releaseHeldComponent!())
+
+      if (visit.endsWith('navigation')) {
+        await expect(page.getByText('This is the held page.')).toBeVisible()
+        await expect(page).toHaveURL('/visits/interrupted-visit/held')
+      } else {
+        await expect(page).toHaveURL('/infinite-scroll/update-query-string?tab=2&page=2')
+        if (visit === 'partial reload') {
+          expect(await page.evaluate(() => history.state.page.props.tab)).toBe(2)
+        }
+      }
+    })
+  }
+
+  for (const action of ['client push', 'cancellation', 'interruption']) {
+    test(`it stops waiting for a resolving response after ${action}`, async ({ page }) => {
+      const list = '/infinite-scroll/update-query-string'
+      const url = `${list}?tab=2`
+      await page.goto(`/visits/interrupted-visit?holdUrl=${encodeURIComponent(url)}`)
+      await expect(page.getByRole('link', { name: 'Open the held page' })).toBeVisible()
+      await page.evaluate((list) => window.testing.Inertia.visit(list), list)
+      await loadSecondPage(page)
+
+      await page.evaluate((url) => {
+        window.testing.Inertia.visit(url, { only: ['errors'], preserveState: true, preserveScroll: true })
+      }, url)
+      await page.waitForFunction(() => window.releaseHeldComponent !== undefined)
+      await scrollWhilePending(page)
+
+      await page.evaluate(
+        ({ action, list }) => {
+          const router = window.testing.Inertia
+          if (action === 'client push') {
+            router.push({ url: `${list}?tab=3`, preserveState: true, preserveScroll: true })
+          } else if (action === 'cancellation') {
+            router.cancelAll()
+          } else {
+            router.visit(`${list}?tab=4`, { only: ['errors'], preserveState: true, preserveScroll: true })
+          }
+        },
+        { action, list },
+      )
+
+      const expected = action === 'client push' ? `${list}?tab=3&page=2` : `${list}?page=2`
+      await expect(page).toHaveURL(expected)
+      await page.evaluate(() => window.releaseHeldComponent!())
+      const finalUrl = action === 'interruption' ? `${list}?tab=4` : expected
+      await expect(page).toHaveURL(finalUrl)
+      expect(await page.evaluate(() => history.state.page.url)).toBe(finalUrl)
+      await expect(page.locator('[data-user-id="22"]')).toBeInViewport()
+    })
+  }
+
+  test('a cancelled preserveUrl response does not swallow a client push before scroll sync', async ({ page }) => {
+    const list = '/infinite-scroll/update-query-string'
+    await page.goto(list)
+    await loadSecondPage(page)
+    await page.evaluate(() => window.testing.Inertia.visit('/visits/interrupted-visit/held', { preserveUrl: true }))
+    await page.waitForFunction(() => window.releaseHeldComponent !== undefined)
+    await scrollWhilePending(page)
+    const length = await page.evaluate((list) => {
+      const length = history.length
+      window.testing.Inertia.cancelAll()
+      window.testing.Inertia.push({ url: `${list}?tab=3`, preserveState: true, preserveScroll: true })
+      return length
+    }, list)
+    await expect(page).toHaveURL(`${list}?tab=3&page=2`)
+    expect(await page.evaluate(() => history.length)).toBe(length + 1)
+    await page.evaluate(() => window.releaseHeldComponent!())
+    await page.goBack()
+    await expect(page).toHaveURL(list)
+  })
+
+  test('scroll waits for an interrupted response that already committed to encrypted history', async ({ page }) => {
+    const list = '/infinite-scroll/update-query-string'
+    const url = `${list}?tab=2`
+    await page.goto(list)
+    await loadSecondPage(page)
+    await page.route(url, async (route) => {
+      const response = await route.fetch()
+      await route.fulfill({ response, json: { ...(await response.json()), encryptHistory: true } })
+    })
+    await holdEncryption(page, url)
+    await page.evaluate((url) => {
+      window.testing.Inertia.visit(url, { only: ['errors'], preserveState: true, preserveScroll: true })
+    }, url)
+    await page.waitForFunction(() => window.releaseHeldResponse !== undefined)
+
+    // Interrupt the visit but keep the next response out of the way until scroll sync finishes.
+    const next = '/visits/interrupted-visit'
+    let resume!: () => void
+    const held = new Promise<void>((resolve) => (resume = resolve))
+    await page.route(next, async (route) => {
+      await held
+      await route.continue()
+    })
+    await page.evaluate((next) => window.testing.Inertia.visit(next), next)
+    await scrollWhilePending(page)
+    expect(await page.evaluate(() => window.resolverReceivedPage?.url)).toBe(url)
+    await page.evaluate(() => window.releaseHeldResponse!())
+    await expect(page).toHaveURL(`${url}&page=2`)
+    expect(await page.evaluate(() => history.state.page instanceof ArrayBuffer)).toBe(true)
+    resume()
+    await page.waitForURL(next)
+    await page.goBack()
+    await expect(page).toHaveURL(`${url}&page=2`)
+  })
   test('it assigns page tracking attributes to dynamically loaded items', async ({ page }) => {
     requests.listen(page)
     await page.goto('/infinite-scroll/update-query-string')
