@@ -407,6 +407,15 @@ test.describe('url.ts', () => {
         expect(data).toEqual({})
       })
 
+      test('keeps overlong and surrogate UTF-8 sequences next to valid ones', () => {
+        const [href, data] = mergeDataIntoQueryString('get', '/search?q=%C3%A9%ED%A0%80&tag=%E0%80%AF%C3%A9', {
+          page: 2,
+        })
+
+        expect(href).toBe('/search?q=%C3%A9%25ED%25A0%2580&tag=%25E0%2580%25AF%C3%A9&page=2')
+        expect(data).toEqual({})
+      })
+
       test('properly encodes values containing ampersands', () => {
         const [href, data] = mergeDataIntoQueryString('get', '/search', { q: 'foo&bar' })
 
