@@ -107,6 +107,10 @@ class EventHandler {
       return
     }
 
+    // Drop history writes that are still queued for the page we're leaving. An entry
+    // without a page is reloaded, and those writes don't belong on it either
+    history.markTraversal()
+
     if (!history.isValidState(state)) {
       return this.onMissingHistoryItem()
     }
@@ -114,6 +118,9 @@ class EventHandler {
     // Cancel ongoing requests except prefetch requests before decrypting,
     // so a response that arrives in the meantime can't replace the restored page
     router.cancelAll({ prefetch: false })
+
+    // An instant visit that wasn't sent yet has no request to cancel, so its optimistic update is still registered
+    currentPage.clearOptimisticState()
 
     history
       .decrypt(state.page)

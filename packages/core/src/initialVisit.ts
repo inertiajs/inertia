@@ -41,7 +41,12 @@ export class InitialVisit {
 
         const visitId = uid()
 
-        currentPage.set(data, { preserveScroll: true, preserveState: true, visitId }).then(() => {
+        currentPage.set(data, { preserveScroll: true, preserveState: true, visitId }).then((applied) => {
+          // Back or Forward dropped the page before it was written to history, so it was never shown
+          if (applied === false) {
+            return
+          }
+
           Scroll.restore(scrollRegions)
           fireNavigateEvent(currentPage.get(), { type: 'history', visitId })
         })
@@ -84,7 +89,11 @@ export class InitialVisit {
             initialRender: true,
             visitId,
           })
-          .then(() => {
+          .then((applied) => {
+            if (applied === false) {
+              return
+            }
+
             if (locationVisit.preserveScroll) {
               Scroll.restore(scrollRegions)
             }
@@ -108,7 +117,11 @@ export class InitialVisit {
 
     currentPage
       .set(currentPage.get(), { preserveScroll: true, preserveState: true, initialRender: true, visitId })
-      .then(() => {
+      .then((applied) => {
+        if (applied === false) {
+          return
+        }
+
         if (navigationType.isReload()) {
           Scroll.restore(history.getScrollRegions())
         } else {
