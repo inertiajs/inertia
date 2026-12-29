@@ -98,9 +98,9 @@ class CurrentPage {
     const pendingDeferredProps = this.pendingDeferredProps
 
     // A newer page may still load our deferred props, but those of a cancelled or dropped visit shouldn't outlive it
-    const releasePendingDeferredProps = () => {
+    const releasePendingDeferredProps = (previous = previousPendingDeferredProps) => {
       if (this.pendingDeferredProps === pendingDeferredProps) {
-        this.pendingDeferredProps = previousPendingDeferredProps
+        this.pendingDeferredProps = previous
       }
     }
 
@@ -149,7 +149,8 @@ class CurrentPage {
       ).then((dropped) => {
         // Back or Forward restored another entry before this page was written to history, so that entry stays
         if (dropped) {
-          releasePendingDeferredProps()
+          // The previous deferred props belong to a page we left as well
+          releasePendingDeferredProps(null)
 
           return false
         }

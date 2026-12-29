@@ -708,3 +708,110 @@ test('it does not load the deferred props of a page that the back button overtoo
 
   expect(requests.requests.map((request) => request.headers()['x-inertia-partial-data'])).not.toContain('extra')
 })
+
+test('it does not announce an initial page that the back button overtook', async ({ page }) => {
+  await page.goto('/history/prefetch/home')
+  await page.evaluate(() => window.testing.Inertia.visit('/history/prefetch/dashboard'))
+  await page.waitForURL('/history/prefetch/dashboard')
+  await expect(page.getByText('This is the dashboard page.')).toBeVisible()
+
+  // Holds the encryption of the first history entry that is written after the reload
+  await page.addInitScript(() => {
+    const encrypt = window.crypto.subtle.encrypt.bind(window.crypto.subtle)
+    const held = new Promise((resolve) => ((window as any).releaseEncryption = resolve))
+
+    window.crypto.subtle.encrypt = (...args) => {
+      ;(window as any).encrypting = true
+
+      return held.then(() => encrypt(...args))
+    }
+
+    ;(window as any).navigations = []
+    document.addEventListener('inertia:navigate', (event) => (window as any).navigations.push(event.detail.type))
+  })
+  await page.reload()
+  await page.waitForFunction(() => (window as any).encrypting)
+
+  await page.goBack()
+  await page.waitForURL('/history/prefetch/home')
+  await expect(page.getByText('This is the home page.')).toBeVisible()
+
+  await page.evaluate(() => (window as any).releaseEncryption())
+  await page.evaluate(() => new Promise((resolve) => window.testing.Inertia.reload({ onFinish: resolve })))
+
+  expect(await page.evaluate(() => (window as any).navigations)).toEqual(['history'])
+})
+
+test('it does not keep the optimistic update of an instant visit that the back button overtook', async ({ page }) => {
+  await page.goto('/history/prefetch/home')
+  await page.evaluate(() => window.testing.Inertia.visit('/history/prefetch/dashboard'))
+  await page.waitForURL('/history/prefetch/dashboard')
+  await expect(page.getByText('This is the dashboard page.')).toBeVisible()
+
+  await holdNextEncryption(page)
+  await page.evaluate(() =>
+    window.testing.Inertia.visit('/history/prefetch/dashboard?tab=instant', {
+      component: 'History/Prefetch',
+      optimistic: () => ({ page: 'optimistic' }),
+    }),
+  )
+  await page.waitForFunction(() => (window as any).releaseEncryption !== undefined)
+
+  await page.goBack()
+  await page.waitForURL('/history/prefetch/home')
+  await expect(page.getByText('This is the home page.')).toBeVisible()
+
+  await page.evaluate(() => (window as any).releaseEncryption())
+
+  // Rolling back a failed update replays the updates that are still registered
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        window.testing.Inertia.post(
+          '/optimistic/server-error',
+          {},
+          { optimistic: () => ({ loadedAt: 0 }), onHttpException: () => false, onFinish: resolve },
+        ),
+      ),
+  )
+  await expect(page.getByText('Loaded at: 0', { exact: true })).not.toBeVisible()
+  await expect(page.getByText('This is the home page.')).toBeVisible()
+})
+
+test('it does not load the deferred props of the first of two pages that the back button overtook', async ({
+  page,
+}) => {
+  await page.goto('/history/prefetch/home')
+  await page.evaluate(() => window.testing.Inertia.visit('/history/prefetch/dashboard'))
+  await page.waitForURL('/history/prefetch/dashboard')
+  await expect(page.getByText('This is the dashboard page.')).toBeVisible()
+
+  await holdNextEncryption(page)
+  await page.evaluate(() =>
+    window.testing.Inertia.visit('/history/prefetch/settings', {
+      onBeforeUpdate: (page) => (page.deferredProps = { default: ['extra'] }),
+    }),
+  )
+  await page.waitForFunction(() => (window as any).releaseEncryption !== undefined)
+  await page.evaluate(() =>
+    window.testing.Inertia.push({
+      url: '/history/prefetch/dashboard?tab=extra',
+      deferredProps: { default: ['other'] },
+    } as any),
+  )
+
+  await page.goBack()
+  await page.waitForURL('/history/prefetch/home')
+  await expect(page.getByText('This is the home page.')).toBeVisible()
+
+  requests.listen(page)
+
+  await page.evaluate(() => (window as any).releaseEncryption())
+  await page.evaluate(() => window.testing.Inertia.visit('/history/prefetch/settings'))
+  await expect(page.getByText('This is the settings page.')).toBeVisible()
+
+  // A deferred props request starts once the page is shown, so this reload only finishes after it was sent
+  await page.evaluate(() => new Promise((resolve) => window.testing.Inertia.reload({ onFinish: resolve })))
+
+  expect(requests.requests.map((request) => request.headers()['x-inertia-partial-data'])).not.toContain('extra')
+})

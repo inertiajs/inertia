@@ -89,7 +89,11 @@ export class InitialVisit {
             initialRender: true,
             visitId,
           })
-          .then(() => {
+          .then((applied) => {
+            if (applied === false) {
+              return
+            }
+
             if (locationVisit.preserveScroll) {
               Scroll.restore(scrollRegions)
             }
@@ -113,7 +117,11 @@ export class InitialVisit {
 
     currentPage
       .set(currentPage.get(), { preserveScroll: true, preserveState: true, initialRender: true, visitId })
-      .then(() => {
+      .then((applied) => {
+        if (applied === false) {
+          return
+        }
+
         if (navigationType.isReload()) {
           Scroll.restore(history.getScrollRegions())
         } else {
