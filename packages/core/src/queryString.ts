@@ -157,7 +157,11 @@ function build(value: unknown, prefix: string, pairs: string[], arrayFormat: Que
   // { user: { name: "John" } } -> "user[name]=John"
   if (typeof value === 'object') {
     Object.keys(value).forEach((key) => {
-      build((value as Record<string, unknown>)[key], prefix ? `${prefix}[${key}]` : key, pairs, arrayFormat)
+      // Keys are encoded like values, so a key containing &, = or brackets
+      // cannot split into extra pairs or fake nested structure. The
+      // structural brackets added here stay literal.
+      const encodedKey = encodeURIComponent(key)
+      build((value as Record<string, unknown>)[key], prefix ? `${prefix}[${encodedKey}]` : encodedKey, pairs, arrayFormat)
     })
     return
   }
