@@ -149,14 +149,29 @@ export class XhrHttpClient implements HttpClient {
         }
       }
 
+      let cleanupAbortListener: (() => void) | undefined
+
       if (config.signal) {
-        config.signal.addEventListener('abort', () => xhr.abort())
+        const signal = config.signal
+        const abort = () => xhr.abort()
+
+        signal.addEventListener('abort', abort, { once: true })
+        cleanupAbortListener = () => signal.removeEventListener('abort', abort)
       }
 
-      xhr.onabort = () => reject(new HttpCancelledError('Request was cancelled', config.url))
-      xhr.onerror = () => reject(new HttpNetworkError('Network error', config.url))
+      xhr.onabort = () => {
+        cleanupAbortListener?.()
+        reject(new HttpCancelledError('Request was cancelled', config.url))
+      }
+
+      xhr.onerror = () => {
+        cleanupAbortListener?.()
+        reject(new HttpNetworkError('Network error', config.url))
+      }
 
       xhr.onload = () => {
+        cleanupAbortListener?.()
+
         const response: HttpResponse = {
           status: xhr.status,
           data: xhr.responseText,
@@ -170,7 +185,12 @@ export class XhrHttpClient implements HttpClient {
         }
       }
 
-      xhr.send(body)
+      try {
+        xhr.send(body)
+      } catch (error) {
+        cleanupAbortListener?.()
+        reject(error)
+      }
     })
   }
 }
