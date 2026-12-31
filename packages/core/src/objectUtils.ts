@@ -76,6 +76,10 @@ const compareValues = (value1: any, value2: any): boolean => {
     return value1 === value2
   }
 
+  if (typeof value1 !== typeof value2) {
+    return false
+  }
+
   switch (typeof value1) {
     case 'object':
       return objectsAreEqual(value1, value2, [])
