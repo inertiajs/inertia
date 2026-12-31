@@ -93,6 +93,13 @@ describe('objectsAreEqual', () => {
     expect(objectsAreEqual({ filter: null }, { filter: null }, [])).toBe(true)
   })
 
+  it('does not consider values of different types equal', () => {
+    expect(objectsAreEqual<any>({ filter: { status: 'active' } }, {}, [])).toBe(false)
+    expect(objectsAreEqual<any>({ filter: { status: 'active' } }, { filter: undefined }, [])).toBe(false)
+    expect(objectsAreEqual<any>({ filter: {} }, { filter: undefined }, [])).toBe(false)
+    expect(objectsAreEqual<any>({ filter: {} }, { filter: 1 }, [])).toBe(false)
+  })
+
   it('compares dates by their time', () => {
     expect(objectsAreEqual({ date: new Date(1000) }, { date: new Date(1000) }, [])).toBe(true)
     expect(objectsAreEqual({ date: new Date(1000) }, { date: new Date(2000) }, [])).toBe(false)

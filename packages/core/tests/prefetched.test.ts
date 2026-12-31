@@ -63,6 +63,16 @@ describe('prefetch cache', () => {
     expect(prefetchedRequests.findCached(params)).toBeNull()
   })
 
+  it('does not match a QUERY visit without the nested data of the prefetched one', async () => {
+    const prefetched = { ...makeVisit(), method: 'query', data: { filter: { status: 'active' } } } as ActiveVisit
+    const visit = { ...makeVisit(), method: 'query', data: {} } as ActiveVisit
+
+    await prefetch(prefetched, '30s')
+
+    expect(prefetchedRequests.findCached(visit)).toBeNull()
+    expect(prefetchedRequests.findCached(prefetched)).not.toBeNull()
+  })
+
   it('removes a short-lived response when it expires', async () => {
     const params = makeVisit()
 
