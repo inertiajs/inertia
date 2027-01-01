@@ -493,6 +493,58 @@ test('can visit the page when prefetching has failed due to network error', asyn
   await isPrefetchSwrPage(page, 1)
 })
 
+test.describe('prevented prefetch network errors', () => {
+  const preventNetworkErrorEvent = (page: Page) =>
+    page.evaluate(() => document.addEventListener('inertia:networkError', (event) => event.preventDefault()))
+
+  test('can visit the page after the prefetch has failed', async ({ page }) => {
+    await page.goto('prefetch/after-error')
+    consoleMessages.listen(page)
+    await preventNetworkErrorEvent(page)
+
+    await page.context().setOffline(true)
+    const prefetchFailed = page.waitForEvent('requestfailed')
+    await page.getByRole('button', { name: 'Prefetch Page' }).click()
+    await prefetchFailed
+    await page.context().setOffline(false)
+
+    await page.getByRole('button', { name: 'Visit Page' }).click()
+
+    await isPrefetchSwrPage(page, 1)
+    expect(consoleMessages.errors).toEqual([])
+  })
+
+  test('cancels a visit that is waiting for the prefetch', async ({ page }) => {
+    await page.goto('prefetch/cancelled')
+    consoleMessages.listen(page)
+    await preventNetworkErrorEvent(page)
+
+    let failPrefetch: () => void = () => {}
+    const prefetchReady = new Promise<void>((resolve) => {
+      failPrefetch = resolve
+    })
+
+    await page.route('**/prefetch/swr/1', async (route) => {
+      await prefetchReady
+      await route.abort()
+    })
+
+    await page.getByRole('button', { name: 'Prefetch', exact: true }).click()
+    await expect(page.locator('#prefetch-status')).toHaveText('yes')
+
+    await page.getByRole('button', { name: 'Visit', exact: true }).click()
+    failPrefetch()
+
+    await expect(page.locator('#visit-events')).toHaveText('cancel,finish')
+    await expect(page.locator('#prefetch-status')).toHaveText('no')
+
+    await page.unroute('**/prefetch/swr/1')
+    await page.getByRole('button', { name: 'Visit', exact: true }).click()
+    await isPrefetchSwrPage(page, 1)
+    expect(consoleMessages.errors).toEqual([])
+  })
+})
+
 test('displays the error modal correctly when prefetching a non-Inertia response', async ({ page }) => {
   await page.goto('prefetch/after-error')
 
