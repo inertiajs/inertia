@@ -139,6 +139,11 @@ export class Request {
 
           return Promise.reject(error)
         }
+
+        if (originallyPrefetch) {
+          // The app handles the error itself, so anything waiting for this prefetch is cancelled instead of rejected
+          this.requestParams.onPrefetchError(new HttpCancelledError())
+        }
       })
       .finally(() => {
         this.finish()
