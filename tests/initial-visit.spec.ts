@@ -61,3 +61,27 @@ test('it ignores the stored history page when it was rendered by an older asset 
   await page.waitForURL('/history-version-reload')
   await expect(page.locator('#deploy')).toHaveText('2')
 })
+
+test('restores a suspended React history page without flushing inside an effect', async ({ page }) => {
+  test.skip(process.env.PACKAGE !== 'react', 'React-only test')
+
+  const warnings: string[] = []
+  page.on('console', (message) => {
+    if (message.text().includes('flushSync was called from inside a lifecycle method')) {
+      warnings.push(message.text())
+    }
+  })
+
+  await page.goto('/home?withLazyHistoryLayout')
+  await expect(page.getByText('This is the Test App Entrypoint page')).toBeVisible()
+  await page.waitForFunction(() => !!history.state?.page)
+
+  await page.goto('/article')
+  await expect(page.getByText('Article Header')).toBeVisible()
+  warnings.length = 0
+
+  await page.goBack()
+  await expect(page.getByText('This is the Test App Entrypoint page')).toBeVisible()
+  await expect(page.getByText('Default Layout', { exact: true })).toBeVisible()
+  expect(warnings).toEqual([])
+})

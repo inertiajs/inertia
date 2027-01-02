@@ -163,7 +163,8 @@ export default function App<SharedProps extends PageProps = PageProps>({
     if (pendingInitialSwap) {
       const pending = pendingInitialSwap
       pendingInitialSwap = null
-      swapComponent(pending)
+      // React must not flush synchronously from inside this effect.
+      queueMicrotask(() => swapComponent(pending))
     }
 
     const syncServerHead = (event: { detail: { page?: Page } }) => {
