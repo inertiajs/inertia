@@ -144,7 +144,7 @@ const App: InertiaApp = defineComponent({
 
     headManager = createHeadManager(
       isServer,
-      (title: string) => (titleCallback ? titleCallback(title, page.value!) : title),
+      titleCallback ? (title: string) => titleCallback(title, page.value!) : undefined,
       onHeadUpdate || (() => {}),
       resolveServerHead(initialPage, serverHead),
     )

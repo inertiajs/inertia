@@ -162,12 +162,7 @@ export default async function createInertiaApp<SharedProps extends PageProps = P
   const initialPage = page || getInitialPageFromDOM<Page<SharedProps>>(id)!
   const serverHeadManager =
     !isServer && serverHead
-      ? createHeadManager(
-          false,
-          (title) => title,
-          () => {},
-          resolveServerHead(initialPage, serverHead),
-        )
+      ? createHeadManager(false, undefined, () => {}, resolveServerHead(initialPage, serverHead))
       : null
 
   const [initialComponent] = await Promise.all([

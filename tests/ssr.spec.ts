@@ -253,6 +253,14 @@ test.describe('server head', () => {
     expect(html).toContain('<link data-inertia="canonical" rel="canonical" href="https://example.com/ssr">')
     expect(html).toContain('Server head rendered on the server')
   })
+
+  test('it preserves title entities when no title callback is configured', async ({ page }) => {
+    const response = await page.request.get('/ssr/server-head-title-entity')
+    const html = await response.text()
+
+    expect(html).toContain('<title data-inertia="title">What&#039;s new</title>')
+    expect(html).not.toContain('What&#39;s new')
+  })
 })
 
 test.describe('layout props', () => {

@@ -110,7 +110,7 @@ export default function App<SharedProps extends PageProps = PageProps>({
   const headManager = useMemo(() => {
     return createHeadManager(
       typeof window === 'undefined',
-      (title: string) => (titleCallback ? titleCallback(title, pageRef.current) : title),
+      titleCallback ? (title: string) => titleCallback(title, pageRef.current) : undefined,
       onHeadUpdate || (() => {}),
       resolveServerHead(initialPage, serverHead),
     )

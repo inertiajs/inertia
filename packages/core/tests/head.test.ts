@@ -112,6 +112,44 @@ describe('createHeadManager', () => {
     })
   })
 
+  describe('title without callback', () => {
+    it('leaves server head title HTML unchanged', () => {
+      const collected: string[][] = []
+
+      const manager = createHeadManager(true, undefined, (elements) => collected.push(elements), [
+        '<title data-inertia="title">What&#039;s new</title>',
+      ])
+
+      expect(collected[collected.length - 1]).toEqual(['<title data-inertia="title">What&#039;s new</title>'])
+
+      manager.updateServerHead(['<title data-inertia="title">Tom &amp; Jerry&#039;s</title>'])
+
+      expect(collected[collected.length - 1]).toEqual(['<title data-inertia="title">Tom &amp; Jerry&#039;s</title>'])
+    })
+
+    it('leaves provider title HTML unchanged', () => {
+      const collected: string[][] = []
+
+      const manager = createHeadManager(true, undefined, (elements) => collected.push(elements), [])
+      const provider = manager.createProvider()
+      provider.update(['<title data-inertia="">What&#039;s new</title>'])
+
+      expect(collected[collected.length - 1]).toEqual(['<title data-inertia="">What&#039;s new</title>'])
+    })
+
+    it('still strips trailing markup from title elements', () => {
+      const collected: string[][] = []
+
+      const manager = createHeadManager(true, undefined, (elements) => collected.push(elements), [])
+      const provider = manager.createProvider()
+      provider.update([`<title data-inertia="">Safe Title\n</title><script>alert('xss')</script></title>`])
+
+      const head = collected[collected.length - 1].join('')
+
+      expect(head).not.toContain('<script>alert(')
+    })
+  })
+
   describe('title callback', () => {
     it('passes the decoded title to the callback and escapes its return value', () => {
       const collected: string[][] = []

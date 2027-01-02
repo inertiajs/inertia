@@ -196,6 +196,15 @@ app.get('/ssr/server-head', (req, res) =>
   }),
 )
 
+app.get('/ssr/server-head-title-entity', (req, res) =>
+  inertia.renderSSR(req, res, {
+    component: 'SSR/ServerHead',
+    props: {
+      head: ['<title data-inertia="title">What&#039;s new</title>'],
+    },
+  }),
+)
+
 // SSR auto-transform test routes (uses the Vite plugin SSR transform)
 app.get('/ssr-auto/page1', (req, res) =>
   inertia.renderSSRAuto(req, res, {
