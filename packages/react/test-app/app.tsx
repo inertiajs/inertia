@@ -2,6 +2,7 @@ import type { HttpClient, HttpClientOptions, Page } from '@inertiajs/core'
 import { axiosAdapter, type VisitOptions } from '@inertiajs/core'
 import { createInertiaApp, router, type ResolvedComponent } from '@inertiajs/react'
 import { echo } from '@inertiajs/react/echo'
+import { lazy, Suspense } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { resolveFakeEcho } from './fakeEcho'
 import { fakeLiveTransport } from './fakeLiveTransport'
@@ -12,6 +13,10 @@ window.testing = { Inertia: router }
 window.resolverReceivedPage = null as Page | null
 
 const params = new URLSearchParams(window.location.search)
+const LazyHistoryLayout = lazy(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 400))
+  return { default: DefaultLayout }
+})
 
 function getHttpConfig(): HttpClient | HttpClientOptions | undefined {
   const customXsrf = params.get('customXsrf')
@@ -72,7 +77,13 @@ createInertiaApp({
     if (el.hasAttribute('data-server-rendered')) {
       hydrateRoot(el, appElement)
     } else {
-      createRoot(el).render(appElement)
+      createRoot(el).render(
+        params.has('withLazyHistoryLayout') ? (
+          <Suspense fallback={<div>Loading layout</div>}>{appElement}</Suspense>
+        ) : (
+          appElement
+        ),
+      )
     }
   },
   progress: {
@@ -87,6 +98,7 @@ createInertiaApp({
       },
     },
   }),
+  ...(params.has('withLazyHistoryLayout') && { layout: () => LazyHistoryLayout }),
   ...(params.has('withDefaultLayout') && {
     layout: () => DefaultLayout,
   }),
