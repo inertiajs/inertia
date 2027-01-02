@@ -94,7 +94,7 @@ const Renderer = {
 
 export default function createHeadManager(
   isServer: boolean,
-  titleCallback: (title: string) => string,
+  titleCallback: ((title: string) => string) | undefined,
   onUpdate: HeadManagerOnUpdateCallback,
   initialServerHead: Array<string> = [],
 ): HeadManager {
@@ -143,6 +143,10 @@ export default function createHeadManager(
   }
 
   function resolveTitle(titleHtml: string): string {
+    if (!titleCallback) {
+      return titleHtml
+    }
+
     const title = titleCallback(unescape(titleHtml))
 
     return escape(title)
